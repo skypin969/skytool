@@ -63,7 +63,7 @@ as_isi_judul() {
     cetak ""
     cetak "${ABU_TEKS}${VERSI}${RESET}"
     cetak ""
-    cetak "${TEBAL}${ORANYE}ADB SIDELOAD${RESET}"
+    cetak "${TEBAL}${ORANYE}ＡＤＢ ＳＩＤＥＬＯＡＤ${RESET}"
     cetak ""
 }
 

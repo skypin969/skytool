@@ -93,7 +93,7 @@ ka_isi_judul() {
     cetak ""
     cetak "${ABU_TEKS}${VERSI}${RESET}"
     cetak ""
-    cetak "${TEBAL}${ORANYE}KIRIM FILE ADB${RESET}"
+    cetak "${TEBAL}${ORANYE}ＫＩＲＩＭ ＦＩＬＥ ＡＤＢ${RESET}"
     cetak ""
 }
 
@@ -110,7 +110,7 @@ ka_judul_rapat() {
     cetak ""
     cetak "${ABU_TEKS}${VERSI}${RESET}"
     cetak ""
-    cetak "${TEBAL}${ORANYE}KIRIM FILE ADB${RESET}"
+    cetak "${TEBAL}${ORANYE}ＫＩＲＩＭ ＦＩＬＥ ＡＤＢ${RESET}"
 }
 
 ka_tombol() {
