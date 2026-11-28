@@ -36,6 +36,28 @@ KA_KOTAK=$(( KA_KOLOM - 1 ))
 [ "$KA_KOTAK" -gt 50 ] && KA_KOTAK=50
 KA_DALAM=$(( KA_KOTAK - 4 ))
 
+# Teks biasa dipotong per kata sesuai lebar layar (tidak terpotong di tengah kata), lalu dicetak dengan warna.
+ka_cetak_rapi() {
+    local warna="$1" awalan="$2" teks="$3" lanjut="${4:-$2}" lebar bagian pertama=1
+    lebar=$(( KA_KOLOM - 2 - ${#lanjut} ))
+    [ "$lebar" -lt 20 ] && lebar=20
+    while IFS= read -r bagian; do
+        if [ "$pertama" = 1 ]; then
+            cetak "${warna}${awalan}${bagian}${RESET}"
+            pertama=0
+        else
+            cetak "${warna}${lanjut}${bagian}${RESET}"
+        fi
+    done < <(printf '%s\n' "$teks" | fold -s -w "$lebar")
+}
+
+# Pesan merah (KA_PESAN): warna dibuang dulu, lalu dipotong rapi
+ka_cetak_pesan() {
+    local polos
+    polos=$(printf '%s' "$KA_PESAN" | sed $'s/\x1b\\[[0-9;]*m//g')
+    ka_cetak_rapi "$MERAH" "" "$polos"
+}
+
 deteksi_bahasa() {
     local kode="${SKYTOOL_BAHASA:-}"
     if [ -z "$kode" ]; then
@@ -102,9 +124,19 @@ ka_tombol() {
 # Baris info dengan label lebar tetap, supaya tanda ":" selalu sejajar.
 # Argumen: label, nilai, warna nilai. Nilai ditampilkan utuh; kalau lebih lebar dari layar, Termux yang membungkusnya.
 ka_baris_info() {
-    local lbl
+    local lbl bagian pertama=1 lebar
     printf -v lbl '%-16s' "$1"
-    printf '%s%s%s : %s%s%s\033[K\n' "$ORANYE" "$lbl" "$RESET" "$3" "$2" "$RESET"
+    # Nilai yang panjang dipotong per kata; baris lanjutannya menjorok sejajar nilai (19 kolom)
+    lebar=$(( KA_KOLOM - 2 - 19 ))
+    [ "$lebar" -lt 12 ] && lebar=12
+    while IFS= read -r bagian; do
+        if [ "$pertama" = 1 ]; then
+            printf '%s%s%s : %s%s%s\033[K\n' "$ORANYE" "$lbl" "$RESET" "$3" "$bagian" "$RESET"
+            pertama=0
+        else
+            printf '%19s%s%s%s\033[K\n' "" "$3" "$bagian" "$RESET"
+        fi
+    done < <(printf '%s\n' "$2" | fold -s -w "$lebar")
 }
 
 # Garis atas dan bawah kotak
@@ -173,7 +205,7 @@ ka_isi_kirim() {
     ka_kotak_titik "$langkah"
     ka_garis "└" "┘"
     cetak ""
-    cetak "${KUNING_REDUP}$(t "Jangan cabut kabel OTG sampai layar ini selesai." "Do not unplug the OTG cable until this screen finishes.")${RESET}"
+    ka_cetak_rapi "$KUNING_REDUP" "" "$(t "Jangan cabut kabel OTG sampai layar ini selesai." "Do not unplug the OTG cable until this screen finishes.")"
 }
 
 # Meminta izin USB ke Android lewat termux-usb. Terpisah dari "adb devices".
@@ -216,17 +248,18 @@ ka_cek_perangkat() {
 # Layar 1: petunjuk untuk HP penerima dan tombol cek
 ka_layar_awal() {
     ka_judul
-    cetak "${KUNING_REDUP}$(t "Sebelum tekan 1, di HP penerima:" "Before pressing 1, on the receiving phone:")${RESET}"
-    cetak "${PUTIH}   1. $(t "Aktifkan USB debugging (Opsi pengembang)" "Turn on USB debugging (Developer options)")${RESET}"
-    cetak "${PUTIH}   2. $(t "Sambungkan kabel OTG (kabel data) dari HP penerima ke HP ini" "Connect the OTG cable (data cable) from the receiving phone to this phone")${RESET}"
+    ka_cetak_rapi "$KUNING_REDUP" "" "$(t "Sebelum tekan 1, di HP penerima:" "Before pressing 1, on the receiving phone:")"
+    cetak ""
+    ka_cetak_rapi "$PUTIH" "" "1. $(t "Aktifkan USB debugging (Opsi pengembang)" "Turn on USB debugging (Developer options)")" "      "
+    ka_cetak_rapi "$PUTIH" "" "2. $(t "Sambungkan kabel OTG (kabel data) dari HP penerima ke HP ini" "Connect the OTG cable (data cable) from the receiving phone to this phone")" "      "
     cetak ""
     ka_tombol 1 "$(t "Cek HP Penerima" "Check Receiving Phone")"
     ka_tombol 0 "$(t "Kembali" "Back")"
     cetak ""
-    cetak "${KUNING_REDUP}$(t "Jika muncul popup izin USB, ketuk Izinkan." "If a USB permission popup appears, tap Allow.")${RESET}"
+    ka_cetak_rapi "$KUNING_REDUP" "" "$(t "Jika muncul popup izin USB, ketuk Izinkan." "If a USB permission popup appears, tap Allow.")"
     cetak ""
     if [ -n "$KA_PESAN" ]; then
-        cetak "$KA_PESAN"
+        ka_cetak_pesan
         cetak ""
     fi
     printf '%s' "${PUTIH}$(t "Pilih nomor, lalu Enter: " "Choose a number, then Enter: ")${RESET}"
@@ -234,16 +267,20 @@ ka_layar_awal() {
 
 # Satu file di daftar: nomor di awal, nama dipotong rapi (sambungan baris menjorok), ukuran di baris bawah. Tanpa kotak.
 ka_tampil_item() {
-    local no="$1" nama="$2" ukuran="$3" bagian pertama=1
+    local no="$1" nama="$2" ukuran="$3" bagian pertama=1 awalan lebar
+    # Nomor ditampilkan seperti tombol menu: [  1  ]
+    awalan="[  ${no}  ] "
+    lebar=$(( KA_KOLOM - 2 - ${#awalan} ))
+    [ "$lebar" -lt 12 ] && lebar=12
     while IFS= read -r bagian; do
         if [ "$pertama" = 1 ]; then
-            cetak "${PUTIH}[${ORANYE}${no}${PUTIH}]${RESET}$(printf '%*s' $((3 - ${#no})) '')${ORANYE}${bagian}${RESET}"
+            cetak "${PUTIH}[  ${ORANYE}${no}${PUTIH}  ] ${ORANYE}${bagian}${RESET}"
             pertama=0
         else
-            cetak "     ${ORANYE}${bagian}${RESET}"
+            cetak "$(printf '%*s' "${#awalan}" '')${ORANYE}${bagian}${RESET}"
         fi
-    done < <(ka_pecah "$nama" "$((KA_DALAM - 5))")
-    cetak "     ${ABU_GELAP}$(ka_format_ukuran "$ukuran")${RESET}"
+    done < <(ka_pecah "$nama" "$lebar")
+    cetak "$(printf '%*s' "${#awalan}" '')${ABU_GELAP}$(ka_format_ukuran "$ukuran")${RESET}"
 }
 
 # Layar 2: daftar file di folder Download beserta ukurannya
@@ -276,7 +313,7 @@ ka_layar_pilih() {
     ka_tombol 0 "$(t "Kembali" "Back")"
     cetak ""
     if [ -n "$KA_PESAN" ]; then
-        cetak "$KA_PESAN"
+        ka_cetak_pesan
         cetak ""
     fi
     printf '%s' "${PUTIH}$(t "Ketik nomor file, lalu Enter: " "Type the file number, then Enter: ")${RESET}"
@@ -346,7 +383,7 @@ ka_layar_selesai() {
     ka_kotak_baris "$HIJAU_TERANG" "[ OK ] File berhasil dikirim"
     ka_garis "└" "┘"
     cetak ""
-    cetak "${PUTIH}$(t "Lokasi di HP penerima: ${KA_TUJUAN}/" "Location on the receiving phone: ${KA_TUJUAN}/")${RESET}"
+    ka_cetak_rapi "$PUTIH" "" "$(t "Lokasi di HP penerima: ${KA_TUJUAN}/" "Location on the receiving phone: ${KA_TUJUAN}/")"
     cetak ""
     ka_tombol 1 "$(t "Kirim file berikutnya" "Send next file")"
     ka_tombol 0 "$(t "Kembali" "Back")"
