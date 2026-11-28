@@ -200,6 +200,12 @@ ka_cek_perangkat() {
     keluaran=$(timeout 10 adb devices 2>/dev/null)
     baris=$(printf '%s\n' "$keluaran" | awk '$2 == "device" || $2 == "unauthorized" { print; exit }')
     if [ -z "$baris" ]; then
+        # Izin USB bisa belum aktif saat HP baru disambung: minta izin lagi, lalu cek sekali lagi
+        ka_izin_usb
+        keluaran=$(timeout 10 adb devices 2>/dev/null)
+        baris=$(printf '%s\n' "$keluaran" | awk '$2 == "device" || $2 == "unauthorized" { print; exit }')
+    fi
+    if [ -z "$baris" ]; then
         KA_PESAN="${MERAH}$(t "HP penerima belum terdeteksi. Pastikan USB debugging aktif dan kabel OTG terpasang." "Receiving phone not detected. Make sure USB debugging is on and the OTG cable is connected.")${RESET}"
         return 1
     fi
