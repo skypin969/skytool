@@ -24,6 +24,7 @@ KA_PESAN=""
 KA_FILE=""
 KA_DETIK=0
 KA_RATA="-- MB/s"
+KA_UKURAN="-"
 
 # Lebar layar dan lebar kotak. Kotak dibuat sedikit lebih sempit dari layar.
 KA_KOLOM=$(tput cols 2>/dev/null || echo 40)
@@ -142,6 +143,11 @@ ka_kotak_titik() {
     printf '%s│ %s%s%*s %s│%s\033[K\n' "$ABU_GELAP" "$lampu" "$RESET" "$pad" "" "$ABU_GELAP" "$RESET"
 }
 
+# Ukuran file dalam GB atau MB. Argumen: ukuran dalam byte.
+ka_format_ukuran() {
+    awk -v b="$1" 'BEGIN { if (b >= 1073741824) printf "%.1f GB", b / 1073741824; else printf "%.1f MB", b / 1048576 }'
+}
+
 # Format detik menjadi mm:ss
 ka_format_waktu() {
     local wkt
@@ -154,6 +160,7 @@ ka_isi_kirim() {
     local langkah="$1" detik="$2" kec="$3"
     ka_isi_judul
     ka_baris_info "[ File Dipilih ]" "$KA_FILE" "$PUTIH"
+    ka_baris_info "[ Ukuran ]" "$KA_UKURAN" "$KUNING_REDUP"
     ka_baris_info "[ Waktu ]" "$(ka_format_waktu "$detik")" "$KUNING_REDUP"
     ka_baris_info "[ Kecepatan ]" "$kec" "$KUNING_REDUP"
     cetak ""
@@ -245,10 +252,11 @@ ka_layar_pilih() {
 ka_kirim() {
     local pid langkah=0 mulai now detik=0 kec="-- MB/s" bytes="" bytes_lalu=0 t_lalu rc
     : >"$KA_LOG"
+    KA_UKURAN=$(ka_format_ukuran "$(stat -c %s "$KA_DL/$KA_FILE" 2>/dev/null || echo 0)")
     mulai=$(date +%s)
     t_lalu=$mulai
     printf '\033[?1049h\033[2J\033[?25l'
-    adb push "$KA_DL/$KA_FILE" "$KA_TUJUAN/" >>"$KA_LOG" 2>&1 &
+    adb push -Z "$KA_DL/$KA_FILE" "$KA_TUJUAN/" >>"$KA_LOG" 2>&1 &
     pid=$!
     trap 'kill "$pid" 2>/dev/null; printf "\033[?25h\033[?1049l"' INT
     while kill -0 "$pid" 2>/dev/null; do
@@ -295,6 +303,7 @@ ka_pesan_gagal() {
 ka_layar_selesai() {
     ka_judul
     ka_baris_info "[ File Dipilih ]" "$KA_FILE" "$PUTIH"
+    ka_baris_info "[ Ukuran ]" "$KA_UKURAN" "$KUNING_REDUP"
     ka_baris_info "[ Waktu ]" "$(ka_format_waktu "$KA_DETIK")" "$KUNING_REDUP"
     ka_baris_info "[ Kecepatan ]" "$KA_RATA rata-rata" "$KUNING_REDUP"
     cetak ""
