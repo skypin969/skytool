@@ -270,6 +270,7 @@ ka_layar_awal() {
     ka_cetak_rapi "$PUTIH" "" "2. $(t "Sambungkan kabel OTG (kabel data) dari HP penerima ke HP ini" "Connect the OTG cable (data cable) from the receiving phone to this phone")" "   "
     cetak ""
     ka_tombol 1 "$(t "Cek HP Penerima" "Check Receiving Phone")"
+    cetak ""
     ka_tombol 0 "$(t "Kembali" "Back")"
     cetak ""
     ka_cetak_rapi "$KUNING_REDUP" "" "$(t "Jika muncul popup izin USB, ketuk Izinkan." "If a USB permission popup appears, tap Allow.")"
