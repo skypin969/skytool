@@ -308,7 +308,7 @@ ka_layar_pilih() {
     cetak ""
     cetak "${HIJAU_REDUP}$(t "HP PENERIMA SIAP" "RECEIVING PHONE READY")${RESET}"
     cetak ""
-    cetak "${PUTIH}[ ${ORANYE}$(t "Folder" "Folder")${PUTIH} ] : ${ORANYE}Download${RESET}"
+    cetak "${PUTIH}[ ${ORANYE}$(t "Folder" "Folder")${PUTIH} ] : ${PUTIH}Download${RESET}"
     cetak ""
     if [ ! -d "$KA_DL" ]; then
         cetak "${MERAH}$(t "Folder Download belum bisa dibaca. Jalankan termux-setup-storage dulu." "Download folder cannot be read yet. Run termux-setup-storage first.")${RESET}"
