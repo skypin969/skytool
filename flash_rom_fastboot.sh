@@ -123,6 +123,24 @@ baris_rom() {
     printf '%s' "$out"
 }
 
+# Ukuran satu ROM: file .tgz dari ukuran file, folder dari total isinya (dalam GB atau MB).
+ukuran_rom() {
+    local jalur="$1" bytes
+    if [ -d "$jalur" ]; then
+        bytes=$(du -sb "$jalur" 2>/dev/null | cut -f1)
+    else
+        bytes=$(stat -c %s "$jalur" 2>/dev/null)
+    fi
+    awk -v b="${bytes:-0}" 'BEGIN{ if (b >= 1073741824) printf "%.1f GB", b/1073741824; else printf "%.1f MB", b/1048576 }'
+}
+
+# Baris ukuran di bawah nama ROM, abu-abu, sejajar dengan awal nama.
+baris_ukuran_rom() {
+    local nomor="$1" jalur="$2" pad
+    printf -v pad '%*s' $(( 7 + ${#nomor} )) ''
+    printf '%s' "${pad}${ABU_GELAP}$(ukuran_rom "$jalur")${RESET}"
+}
+
 # Sama seperti MiTool (rom.py): folder ROM dikenali dari ISINYA, bukan dari namanya.
 # Folder dianggap ROM fastboot kalau ada folder "images" dan salah satu skrip flash_all*.sh.
 cek_folder_rom() {
@@ -175,10 +193,12 @@ gambar_menu_rom() {
     cetak ""
 
     cetak "${KUNING_REDUP}$(t "[ROM FASTBOOT BELUM DI EKSTRAK]" "[FASTBOOT ROM NOT EXTRACTED]")${RESET}"
+    cetak ""
     for ((i = 0; i < ${#MENU_NAMA[@]}; i++)); do
         if [ "${MENU_JENIS[i]}" = "tgz" ]; then
             ada_tgz=1
             cetak "$(baris_rom $((i + 1)) "${MENU_NAMA[i]}")"
+            cetak "$(baris_ukuran_rom $((i + 1)) "${MENU_JALUR[i]}")"
         fi
     done
     if [ "$ada_tgz" -eq 0 ]; then
@@ -187,10 +207,12 @@ gambar_menu_rom() {
     cetak ""
 
     cetak "${HIJAU_REDUP}$(t "[ROM FASTBOOT SUDAH DI EKSTRAK]" "[FASTBOOT ROM EXTRACTED]")${RESET}"
+    cetak ""
     for ((i = 0; i < ${#MENU_NAMA[@]}; i++)); do
         if [ "${MENU_JENIS[i]}" = "ekstrak" ]; then
             ada_ekstrak=1
             cetak "$(baris_rom $((i + 1)) "${MENU_NAMA[i]}")"
+            cetak "$(baris_ukuran_rom $((i + 1)) "${MENU_JALUR[i]}")"
         fi
     done
     if [ "$ada_ekstrak" -eq 0 ]; then
