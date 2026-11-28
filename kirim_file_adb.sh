@@ -203,7 +203,6 @@ ka_izin_usb() {
 
 # Cek HP penerima lewat "adb devices". Hanya membaca, tidak mengubah HP.
 ka_cek_perangkat() {
-    ka_izin_usb
     local keluaran baris
     if ! command -v adb >/dev/null 2>&1; then
         KA_PESAN="${MERAH}$(t "adb belum terpasang. Jalankan setup.sh dulu." "adb is not installed. Run setup.sh first.")${RESET}"
@@ -422,4 +421,6 @@ ka_utama() {
     done
 }
 
+# Izin USB diminta saat skrip dijalankan, supaya perangkat sudah terbaca saat tombol 1 ditekan
+ka_izin_usb
 ka_utama
