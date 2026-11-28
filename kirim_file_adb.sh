@@ -135,36 +135,10 @@ ka_format_ukuran() {
     awk -v b="$1" 'BEGIN { if (b >= 1073741824) printf "%.1f GB", b / 1073741824; else printf "%.1f MB", b / 1048576 }'
 }
 
-# Memecah nama berkas per baris dengan lebar tertentu. Nama hanya dipecah setelah "_" atau ".",
-# kecuali satu potongan memang lebih lebar dari layar. Tidak ada karakter yang dibuang.
-# Argumen: nama, lebar.
+# Memecah nama berkas per baris tepat sesuai lebar kotak, supaya setiap baris terisi penuh.
+# Tidak ada karakter yang dibuang. Argumen: nama, lebar.
 ka_pecah() {
-    local lebar="$2" baris="" sisa="$1" seg
-    while [ -n "$sisa" ]; do
-        if [[ "$sisa" =~ ^[^_.]*[_.] ]]; then
-            seg="${BASH_REMATCH[0]}"
-        else
-            seg="$sisa"
-        fi
-        sisa="${sisa:${#seg}}"
-        while [ "${#seg}" -gt "$lebar" ]; do
-            if [ -n "$baris" ]; then
-                printf '%s\n' "$baris"
-                baris=""
-            fi
-            printf '%s\n' "${seg:0:lebar}"
-            seg="${seg:lebar}"
-        done
-        if [ $(( ${#baris} + ${#seg} )) -gt "$lebar" ]; then
-            printf '%s\n' "$baris"
-            baris="$seg"
-        else
-            baris+="$seg"
-        fi
-    done
-    if [ -n "$baris" ]; then
-        printf '%s\n' "$baris"
-    fi
+    printf '%s\n' "$1" | fold -w "$2"
 }
 
 # Format detik menjadi mm:ss
