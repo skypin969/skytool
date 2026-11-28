@@ -56,6 +56,7 @@ The main menu `menu.sh` opens other scripts from the repo based on the number yo
 - `1` FLASH ROM FASTBOOT TGZ opens `flash_rom_fastboot.sh`. See the section below.
 - `2` FLASH FILE IMG opens `flash_file_img.sh`. It flashes one `.img` file to one partition. See the section below.
 - `3` ADB SIDELOAD opens `adb_sideload.sh`. See the section below.
+- `4` KIRIM FILE ADB opens `kirim_file_adb.sh`. See the section below.
 
 ---
 
@@ -97,3 +98,17 @@ Pilih `3` di menu utama.
 6. `[ 1 ] [ Kirim zip berikutnya ]` atau `[ 0 ] [ Kembali ]`.
 
 Log adb disimpan di `~/skytool_adb_sideload.log`.
+
+---
+
+## KIRIM FILE ADB
+
+Pilih `4` di menu utama. Dipakai untuk mengirim file dari folder Download HP ini ke HP penerima lewat kabel OTG dengan `adb push`.
+
+1. Di HP penerima: aktifkan USB debugging. Sambungkan kabel OTG dari HP penerima ke HP ini.
+2. Layar daftar menampilkan `HP penerima siap.Pilih file,lalu ketik namanya.`, `[ Folder ] : Download`, dan `[ File yang ada ]`. Setiap file tampil dalam kotak sendiri dengan ukuran di baris bawahnya.
+3. Ketik nama file, lalu Enter.
+4. Info `File Dipilih`, `Ukuran`, `Waktu`, dan `Kecepatan` tampil selama pengiriman, dengan `Mengirim [••••••••••]`. Jangan cabut kabel OTG sampai layar ini selesai.
+5. Hasil muncul dengan `[ OK ] File berhasil dikirim`, lokasi di `/sdcard/Download/` pada HP penerima, lalu `[ 1 ] [ Kirim file berikutnya ]` atau `[ 0 ] [ Kembali ]`.
+
+Log disimpan di `~/skytool_kirim_file_adb.log`.
