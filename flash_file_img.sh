@@ -58,7 +58,7 @@ fi_judul() {
     cetak ""
     cetak "${ABU_TEKS}${VERSI}${RESET}"
     cetak ""
-    cetak "${TEBAL}${ORANYE}ＰＡＲＴＩＳＩ ＦＩＬＥ ＩＭＧ${RESET}"
+    cetak "${TEBAL}${ORANYE}ＦＬＡＳＨ ＦＩＬＥ ＩＭＧ${RESET}"
     cetak ""
     if [ -n "$FI_SLOT" ]; then
         cetak "${ORANYE}$(t "Slot aktif : " "Active slot : ")${PUTIH}${FI_SLOT}${RESET}"
