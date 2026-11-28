@@ -160,10 +160,12 @@ ka_kotak_baris() {
 
 # Deretan titik di dalam kotak. Gelombang 5 titik menyala berjalan dari kiri ke kanan.
 ka_kotak_titik() {
-    local langkah="$1" i fase lampu="" n pad
+    local langkah="$1" i fase lampu="" n pad p
     n=$(( (KA_DALAM + 1) / 2 ))
+    # Satu putaran = n titik + 4 langkah, supaya sorotan keluar di ujung lalu langsung masuk lagi dari kiri tanpa jeda gelap
+    p=$(( n + 4 ))
     for ((i = 0; i < n; i++)); do
-        fase=$(( (langkah - i + 2 * n) % (2 * n) ))
+        fase=$(( (langkah - i + p) % p ))
         if [ "$fase" -lt 5 ]; then
             lampu+="${ORANYE}●"
         else
