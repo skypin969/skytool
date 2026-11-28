@@ -159,13 +159,13 @@ ka_kotak_baris() {
     printf '%s│ %s%s%s%*s %s│%s\033[K\n' "$ABU_GELAP" "$warna" "$teks" "$RESET" "$pad" "" "$ABU_GELAP" "$RESET"
 }
 
-# Baris status di dalam kotak, misalnya [ OK ] atau [ !! ]. Kurung putih, kode berwarna.
+# Baris status di dalam kotak, misalnya [ OK ] atau [ !! ]. Kurung dan teks memakai warna hasil.
 # Argumen: warna, kode, teks polos.
 ka_kotak_status() {
     local vis="[ $2 ] $3" pad
     pad=$(( KA_DALAM - ${#vis} ))
     [ "$pad" -lt 0 ] && pad=0
-    printf '%s│ %s[ %s%s%s ] %s%s%s%*s %s│%s\033[K\n' "$ABU_GELAP" "$PUTIH" "$1" "$2" "$PUTIH" "$1" "$3" "$RESET" "$pad" "" "$ABU_GELAP" "$RESET"
+    printf '%s│ %s[ %s%s%s ] %s%s%s%*s %s│%s\033[K\n' "$ABU_GELAP" "$1" "$1" "$2" "$1" "$1" "$3" "$RESET" "$pad" "" "$ABU_GELAP" "$RESET"
 }
 
 # Deretan titik di dalam kotak. Gelombang 5 titik menyala berjalan dari kiri ke kanan.
@@ -428,6 +428,7 @@ ka_layar_selesai_banyak() {
     ka_cetak_rapi "$PUTIH" "" "$(t "Lokasi di HP penerima: ${KA_TUJUAN}/" "Location on the receiving phone: ${KA_TUJUAN}/")"
     cetak ""
     ka_tombol 1 "$(t "Kirim file berikutnya" "Send next file")"
+    cetak ""
     ka_tombol 0 "$(t "Kembali" "Back")"
     cetak ""
     printf '%s' "${PUTIH}$(t "Pilih nomor, lalu Enter: " "Choose a number, then Enter: ")${RESET}"
@@ -452,6 +453,7 @@ ka_layar_selesai() {
     ka_cetak_rapi "$PUTIH" "" "$(t "Lokasi di HP penerima: ${KA_TUJUAN}/" "Location on the receiving phone: ${KA_TUJUAN}/")"
     cetak ""
     ka_tombol 1 "$(t "Kirim file berikutnya" "Send next file")"
+    cetak ""
     ka_tombol 0 "$(t "Kembali" "Back")"
     cetak ""
     printf '%s' "${PUTIH}$(t "Pilih nomor, lalu Enter: " "Choose a number, then Enter: ")${RESET}"
