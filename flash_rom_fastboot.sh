@@ -123,6 +123,47 @@ baris_rom() {
     printf '%s' "$out"
 }
 
+# Baris "[ Label ] : nama": kurung putih, teks label dan nama oranye. Nama panjang dipecah di "_" atau "."
+# sesuai lebar layar (maks 50 kolom), baris lanjutannya sejajar dengan awal nama. Argumen: label, nama.
+cetak_label_nama() {
+    local label="$1" nama="$2" kol lebar pad potongan cur="" b i=0 out=""
+    local -a bagian=() baris=()
+    kol=$(tput cols 2>/dev/null || echo 40)
+    [ "$kol" -lt 32 ] && kol=32
+    [ "$kol" -gt 50 ] && kol=50
+    lebar=$(( kol - ${#label} - 7 ))
+    [ "$lebar" -lt 12 ] && lebar=12
+    printf -v pad '%*s' $(( ${#label} + 7 )) ''
+    potongan="$nama"
+    while [[ "$potongan" =~ ^([^_.]*[_.])(.*)$ ]]; do
+        bagian+=("${BASH_REMATCH[1]}")
+        potongan="${BASH_REMATCH[2]}"
+    done
+    [ -n "$potongan" ] && bagian+=("$potongan")
+    for potongan in "${bagian[@]}"; do
+        while [ "${#potongan}" -gt "$lebar" ]; do
+            [ -n "$cur" ] && { baris+=("$cur"); cur=""; }
+            baris+=("${potongan:0:lebar}")
+            potongan="${potongan:lebar}"
+        done
+        if [ -n "$cur" ] && [ $(( ${#cur} + ${#potongan} )) -gt "$lebar" ]; then
+            baris+=("$cur"); cur="$potongan"
+        else
+            cur+="$potongan"
+        fi
+    done
+    [ -n "$cur" ] && baris+=("$cur")
+    for b in "${baris[@]}"; do
+        if [ "$i" -eq 0 ]; then
+            out+="${PUTIH}[ ${ORANYE}${label}${PUTIH} ] : ${ORANYE}${b}"
+        else
+            out+=$'\n'"${pad}${ORANYE}${b}"
+        fi
+        i=$(( i + 1 ))
+    done
+    cetak "${out}${RESET}"
+}
+
 # Ukuran satu ROM: file .tgz dari ukuran file, folder dari total isinya (dalam GB atau MB).
 ukuran_rom() {
     local jalur="$1" bytes
@@ -728,9 +769,9 @@ pilih_cara_flash() {
         done
 
         judul_layar
-        cetak "${ABU_TEKS}$(t "ROM dipilih: " "ROM selected: ")${ORANYE}$(basename "$folder")${RESET}"
+        cetak_label_nama "$(t "ROM Dipilih" "ROM Selected")" "$(basename "$folder")"
         cetak ""
-        cetak "${ABU_TEKS}$(t "Pilih cara flash:" "Choose flash method:")${RESET}"
+        cetak "${PUTIH}[ ${ORANYE}$(t "Pilih script flash" "Choose flash script")${PUTIH} ] :${RESET}"
         cetak ""
         for ((i = 0; i < ${#skrip[@]}; i++)); do
             cetak "$(baris_rom $((i + 1)) "${nama[i]}")"
