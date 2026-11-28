@@ -128,13 +128,14 @@ ka_baris_info() {
     # Kurung tutup "]" dibuat sejajar untuk semua label (lebar 16 kolom)
     local dalam="${1%]}"
     dalam="${dalam%"${dalam##*[! ]}"}"
-    printf -v lbl '%-14s ]' "$dalam"
+    dalam="${dalam#\[ }"
+    printf -v lbl '%-12s' "$dalam"
     # Nilai yang panjang dipotong per kata; baris lanjutannya menjorok sejajar nilai (20 kolom)
     lebar=$(( KA_KOLOM - 2 - 20 ))
     [ "$lebar" -lt 12 ] && lebar=12
     while IFS= read -r bagian; do
         if [ "$pertama" = 1 ]; then
-            printf '%s%s%s :  %s%s%s\033[K\n' "$PUTIH" "$lbl" "$RESET" "$3" "$bagian" "$RESET"
+            printf '%s[ %s%s%s ] :  %s%s%s\033[K\n' "$PUTIH" "$ORANYE" "$lbl" "$PUTIH" "$3" "$bagian" "$RESET"
             pertama=0
         else
             printf '%20s%s%s%s\033[K\n' "" "$3" "$bagian" "$RESET"
@@ -156,6 +157,15 @@ ka_kotak_baris() {
     pad=$(( KA_DALAM - ${#teks} ))
     [ "$pad" -lt 0 ] && pad=0
     printf '%s│ %s%s%s%*s %s│%s\033[K\n' "$ABU_GELAP" "$warna" "$teks" "$RESET" "$pad" "" "$ABU_GELAP" "$RESET"
+}
+
+# Baris status di dalam kotak, misalnya [ OK ] atau [ !! ]. Kurung putih, kode berwarna.
+# Argumen: warna, kode, teks polos.
+ka_kotak_status() {
+    local vis="[ $2 ] $3" pad
+    pad=$(( KA_DALAM - ${#vis} ))
+    [ "$pad" -lt 0 ] && pad=0
+    printf '%s│ %s[ %s%s%s ] %s%s%s%*s %s│%s\033[K\n' "$ABU_GELAP" "$PUTIH" "$1" "$2" "$PUTIH" "$1" "$3" "$RESET" "$pad" "" "$ABU_GELAP" "$RESET"
 }
 
 # Deretan titik di dalam kotak. Gelombang 5 titik menyala berjalan dari kiri ke kanan.
@@ -297,7 +307,7 @@ ka_layar_pilih() {
     cetak ""
     cetak "${HIJAU_REDUP}$(t "HP PENERIMA SIAP" "RECEIVING PHONE READY")${RESET}"
     cetak ""
-    cetak "${ORANYE}[ $(t "Folder" "Folder") ] ${PUTIH}: Download${RESET}"
+    cetak "${PUTIH}[ ${ORANYE}$(t "Folder" "Folder")${PUTIH} ] : ${ORANYE}Download${RESET}"
     cetak ""
     if [ ! -d "$KA_DL" ]; then
         cetak "${MERAH}$(t "Folder Download belum bisa dibaca. Jalankan termux-setup-storage dulu." "Download folder cannot be read yet. Run termux-setup-storage first.")${RESET}"
@@ -308,7 +318,7 @@ ka_layar_pilih() {
         if [ "${#KA_DAFTAR[@]}" -eq 0 ]; then
             cetak "${ABU_GELAP}$(t "(tidak ada file di folder Download)" "(no file in Download folder)")${RESET}"
         else
-            cetak "${ORANYE}[ $(t "File yang ada" "Available files") ] ${PUTIH}:${RESET}"
+            cetak "${PUTIH}[ ${ORANYE}$(t "File yang ada" "Available files")${PUTIH} ] :${RESET}"
             cetak ""
             for i in "${!KA_DAFTAR[@]}"; do
                 f="${KA_DAFTAR[$i]}"
@@ -397,15 +407,15 @@ ka_layar_selesai_banyak() {
         nama="${entri#*|}"
         if [ "$status" = 1 ]; then
             warna="$HIJAU_TERANG"
-            awalan="[ OK ] "
+            kode="OK"
         else
             warna="$MERAH"
-            awalan="[ !! ] "
+            kode="!!"
         fi
         i=0
         while IFS= read -r baris; do
             if [ "$i" = 0 ]; then
-                ka_kotak_baris "$warna" "${awalan}${baris}"
+                ka_kotak_status "$warna" "$kode" "$baris"
             else
                 ka_kotak_baris "$warna" "       ${baris}"
             fi
@@ -435,7 +445,7 @@ ka_layar_selesai() {
     ka_baris_info "[ Kecepatan ]" "$KA_RATA rata-rata" "$HIJAU_REDUP"
     cetak ""
     ka_garis "┌" "┐"
-    ka_kotak_baris "$HIJAU_TERANG" "[ OK ] File berhasil dikirim"
+    ka_kotak_status "$HIJAU_TERANG" "OK" "File berhasil dikirim"
     ka_garis "└" "┘"
     cetak ""
     ka_cetak_rapi "$PUTIH" "" "$(t "Lokasi di HP penerima: ${KA_TUJUAN}/" "Location on the receiving phone: ${KA_TUJUAN}/")"
