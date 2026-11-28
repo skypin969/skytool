@@ -288,7 +288,9 @@ ka_layar_pilih() {
     local f ukuran i
     KA_DAFTAR=()
     ka_judul_rapat
-    cetak "${HIJAU_REDUP}$(t "HP penerima siap.Pilih file,lalu ketik nomornya." "Receiving phone ready. Choose a file, then type its number.")${RESET}"
+    cetak ""
+    cetak "${HIJAU_REDUP}$(t "HP PENERIMA SIAP" "RECEIVING PHONE READY")${RESET}"
+    cetak ""
     cetak "${ORANYE}[ $(t "Folder" "Folder") ] ${PUTIH}: Download${RESET}"
     cetak ""
     if [ ! -d "$KA_DL" ]; then
