@@ -187,8 +187,23 @@ ka_isi_kirim() {
     cetak "${KUNING_REDUP}$(t "Jangan cabut kabel OTG sampai layar ini selesai." "Do not unplug the OTG cable until this screen finishes.")${RESET}"
 }
 
+# Meminta izin USB ke Android lewat termux-usb. Terpisah dari "adb devices".
+# Memunculkan popup izin USB pada perangkat yang pertama kali terdeteksi. Kalau termux-usb belum ada, dilewati.
+ka_izin_usb() {
+    local dev
+    if ! command -v termux-usb >/dev/null 2>&1; then
+        return 0
+    fi
+    dev=$(timeout 10 termux-usb -l 2>/dev/null | grep -o '/dev/bus/usb/[0-9/]*' | head -n 1)
+    if [ -n "$dev" ]; then
+        timeout 30 termux-usb -r "$dev" >/dev/null 2>&1
+    fi
+    return 0
+}
+
 # Cek HP penerima lewat "adb devices". Hanya membaca, tidak mengubah HP.
 ka_cek_perangkat() {
+    ka_izin_usb
     local keluaran baris
     if ! command -v adb >/dev/null 2>&1; then
         KA_PESAN="${MERAH}$(t "adb belum terpasang. Jalankan setup.sh dulu." "adb is not installed. Run setup.sh first.")${RESET}"
