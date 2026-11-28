@@ -762,7 +762,7 @@ pilih_cara_flash() {
                 flash_all)
                     nama+=("Flash all"); ket+=("$(t "Bootloader tetap terbuka, data terhapus." "Bootloader stays unlocked, data is wiped.")") ;;
                 flash_all_lock)
-                    nama+=("$(t "Flash semua + kunci bootloader" "Flash all + lock bootloader")"); ket+=("$(t "Bootloader dikunci lagi, data terhapus." "Bootloader locked again, data wiped.")") ;;
+                    nama+=("$(t "Flash all + kunci bootloader" "Flash all + lock bootloader")"); ket+=("$(t "Bootloader dikunci lagi, data terhapus." "Bootloader locked again, data wiped.")") ;;
                 flash_all_except_data_storage)
                     nama+=("$(t "Flash tanpa hapus data" "Flash without wiping data")"); ket+=("$(t "Data tidak terhapus setelah flash." "Data is not wiped after flashing.")") ;;
             esac
