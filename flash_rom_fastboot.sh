@@ -77,33 +77,49 @@ jeda() {
     read -r -t "$1" _ <> <(:) 2>/dev/null || true
 }
 
-# Satu ROM: nomor di kurung, lalu nama lengkap di kurung. Nama utuh, hanya dipecah setelah tanda "_"
-# dan baris lanjutannya sejajar dengan awal nama. Penutup "]" ada di baris terakhir.
+# Satu ROM: nomor di kurung, lalu nama lengkap tanpa kurung. Nama tidak pernah dipotong di tengah
+# kata: dipecah hanya setelah "_" atau "." dan dirapikan dalam lebar layar (maks 50 kolom).
+# Baris lanjutannya sejajar dengan awal nama.
 baris_rom() {
-    local nomor="$1" nama="$2" maks=40 cur="" p i n out=""
+    local nomor="$1" nama="$2" kol lebar awalan pad potongan cur="" b i=0 out=""
     local -a bagian=() baris=()
-    while [[ "$nama" == *_* ]]; do
-        bagian+=("${nama%%_*}_")
-        nama="${nama#*_}"
+    kol=$(tput cols 2>/dev/null || echo 40)
+    [ "$kol" -lt 32 ] && kol=32
+    [ "$kol" -gt 50 ] && kol=50
+    awalan="[  ${nomor}  ] "
+    lebar=$(( kol - ${#awalan} - 1 ))
+    [ "$lebar" -lt 12 ] && lebar=12
+    printf -v pad '%*s' "${#awalan}" ''
+    # Potong nama setelah setiap "_" atau "." (tanda ikut di potongan sebelumnya)
+    potongan="$nama"
+    while [[ "$potongan" =~ ^([^_.]*[_.])(.*)$ ]]; do
+        bagian+=("${BASH_REMATCH[1]}")
+        potongan="${BASH_REMATCH[2]}"
     done
-    bagian+=("$nama")
-    for p in "${bagian[@]}"; do
-        if [ -n "$cur" ] && [ $(( ${#cur} + ${#p} )) -gt "$maks" ]; then
-            baris+=("$cur"); cur="$p"
+    [ -n "$potongan" ] && bagian+=("$potongan")
+    # Gabungkan potongan selama masih muat; potongan yang lebih panjang dari lebar dipecah paksa
+    for potongan in "${bagian[@]}"; do
+        while [ "${#potongan}" -gt "$lebar" ]; do
+            [ -n "$cur" ] && { baris+=("$cur"); cur=""; }
+            baris+=("${potongan:0:lebar}")
+            potongan="${potongan:lebar}"
+        done
+        if [ -n "$cur" ] && [ $(( ${#cur} + ${#potongan} )) -gt "$lebar" ]; then
+            baris+=("$cur"); cur="$potongan"
         else
-            cur="$cur$p"
+            cur+="$potongan"
         fi
     done
-    baris+=("$cur")
-    n=${#baris[@]}
-    for ((i = 0; i < n; i++)); do
+    [ -n "$cur" ] && baris+=("$cur")
+    for b in "${baris[@]}"; do
         if [ "$i" -eq 0 ]; then
-            out+="${PUTIH}[  ${ORANYE}${nomor}${PUTIH}  ] [${ORANYE}${baris[i]}"
+            out+="${PUTIH}[  ${ORANYE}${nomor}${PUTIH}  ] ${ORANYE}${b}"
         else
-            out+=$'\n'"          ${ORANYE}${baris[i]}"
+            out+=$'\n'"${pad}${ORANYE}${b}"
         fi
+        i=$(( i + 1 ))
     done
-    out+="${PUTIH}]${RESET}"
+    out+="${RESET}"
     printf '%s' "$out"
 }
 

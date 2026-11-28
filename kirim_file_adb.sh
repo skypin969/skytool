@@ -124,15 +124,23 @@ ka_tombol() {
 # Baris info dengan label lebar tetap, supaya tanda ":" selalu sejajar.
 # Argumen: label, nilai, warna nilai. Nilai ditampilkan utuh; kalau lebih lebar dari layar, Termux yang membungkusnya.
 ka_baris_info() {
-    local lbl bagian pertama=1 lebar
+    local lbl bagian pertama=1 lebar pecahan
     # Kurung tutup "]" dibuat sejajar untuk semua label (lebar 16 kolom)
     local dalam="${1%]}"
     dalam="${dalam%"${dalam##*[! ]}"}"
     dalam="${dalam#\[ }"
     printf -v lbl '%-12s' "$dalam"
     # Nilai yang panjang dipotong per kata; baris lanjutannya menjorok sejajar nilai (19 kolom)
-    lebar=$(( KA_KOLOM - 2 - 19 ))
+    local kol_nama=$KA_KOLOM
+    [ "$kol_nama" -gt 50 ] && kol_nama=50
+    lebar=$(( kol_nama - 2 - 19 ))
     [ "$lebar" -lt 12 ] && lebar=12
+    # Nama berkas dipecah di "_" atau "." (tidak di tengah kata); nilai lain dipecah per kata
+    if [[ "$1" == *"File Dipilih"* ]]; then
+        pecahan=$(ka_pecah_nama "$2" "$lebar")
+    else
+        pecahan=$(printf '%s\n' "$2" | fold -s -w "$lebar")
+    fi
     while IFS= read -r bagian; do
         if [ "$pertama" = 1 ]; then
             printf '%s[ %s%s%s ] : %s%s%s\033[K\n' "$PUTIH" "$ORANYE" "$lbl" "$PUTIH" "$3" "$bagian" "$RESET"
@@ -140,7 +148,7 @@ ka_baris_info() {
         else
             printf '%19s%s%s%s\033[K\n' "" "$3" "$bagian" "$RESET"
         fi
-    done < <(printf '%s\n' "$2" | fold -s -w "$lebar")
+    done <<< "$pecahan"
 }
 
 # Garis atas dan bawah kotak
@@ -195,6 +203,32 @@ ka_format_ukuran() {
 
 # Memecah nama berkas per baris tepat sesuai lebar kotak, supaya setiap baris terisi penuh.
 # Tidak ada karakter yang dibuang. Argumen: nama, lebar.
+# Memecah nama berkas dalam lebar tertentu. Dipecah hanya setelah "_" atau ".",
+# kecuali bagian yang memang lebih panjang dari lebar (baru dipotong paksa).
+ka_pecah_nama() {
+    local sisa="$1" lebar="$2" potongan cur="" bagian
+    local -a bagian_nama=() baris=()
+    while [[ "$sisa" =~ ^([^_.]*[_.])(.*)$ ]]; do
+        bagian_nama+=("${BASH_REMATCH[1]}")
+        sisa="${BASH_REMATCH[2]}"
+    done
+    [ -n "$sisa" ] && bagian_nama+=("$sisa")
+    for potongan in "${bagian_nama[@]}"; do
+        while [ "${#potongan}" -gt "$lebar" ]; do
+            [ -n "$cur" ] && { baris+=("$cur"); cur=""; }
+            baris+=("${potongan:0:lebar}")
+            potongan="${potongan:lebar}"
+        done
+        if [ -n "$cur" ] && [ $(( ${#cur} + ${#potongan} )) -gt "$lebar" ]; then
+            baris+=("$cur"); cur="$potongan"
+        else
+            cur+="$potongan"
+        fi
+    done
+    [ -n "$cur" ] && baris+=("$cur")
+    printf '%s\n' "${baris[@]}"
+}
+
 ka_pecah() {
     printf '%s\n' "$1" | fold -w "$2"
 }
@@ -287,7 +321,9 @@ ka_tampil_item() {
     local no="$1" nama="$2" ukuran="$3" bagian pertama=1 awalan lebar
     # Nomor ditampilkan seperti tombol menu: [  1  ]
     awalan="[  ${no}  ] "
-    lebar=$(( KA_KOLOM - 2 - ${#awalan} ))
+    local kol_nama=$KA_KOLOM
+    [ "$kol_nama" -gt 50 ] && kol_nama=50
+    lebar=$(( kol_nama - 2 - ${#awalan} ))
     [ "$lebar" -lt 12 ] && lebar=12
     while IFS= read -r bagian; do
         if [ "$pertama" = 1 ]; then
@@ -296,7 +332,7 @@ ka_tampil_item() {
         else
             cetak "$(printf '%*s' "${#awalan}" '')${ORANYE}${bagian}${RESET}"
         fi
-    done < <(ka_pecah "$nama" "$lebar")
+    done < <(ka_pecah_nama "$nama" "$lebar")
     cetak "$(printf '%*s' "${#awalan}" '')${ABU_GELAP}$(ka_format_ukuran "$ukuran")${RESET}"
 }
 
@@ -421,7 +457,7 @@ ka_layar_selesai_banyak() {
                 ka_kotak_baris "$warna" "       ${baris}"
             fi
             i=$(( i + 1 ))
-        done < <(ka_pecah "$nama" "$lebar_isi")
+        done < <(ka_pecah_nama "$nama" "$lebar_isi")
     done
     ka_garis "└" "┘"
     cetak ""
