@@ -125,13 +125,16 @@ ka_tombol() {
 # Argumen: label, nilai, warna nilai. Nilai ditampilkan utuh; kalau lebih lebar dari layar, Termux yang membungkusnya.
 ka_baris_info() {
     local lbl bagian pertama=1 lebar
-    printf -v lbl '%-16s' "$1"
+    # Kurung tutup "]" dibuat sejajar untuk semua label (lebar 16 kolom)
+    local dalam="${1%]}"
+    dalam="${dalam%"${dalam##*[! ]}"}"
+    printf -v lbl '%-14s ]' "$dalam"
     # Nilai yang panjang dipotong per kata; baris lanjutannya menjorok sejajar nilai (19 kolom)
     lebar=$(( KA_KOLOM - 2 - 19 ))
     [ "$lebar" -lt 12 ] && lebar=12
     while IFS= read -r bagian; do
         if [ "$pertama" = 1 ]; then
-            printf '%s%s%s : %s%s%s\033[K\n' "$ORANYE" "$lbl" "$RESET" "$3" "$bagian" "$RESET"
+            printf '%s%s%s : %s%s%s\033[K\n' "$PUTIH" "$lbl" "$RESET" "$3" "$bagian" "$RESET"
             pertama=0
         else
             printf '%19s%s%s%s\033[K\n' "" "$3" "$bagian" "$RESET"
@@ -196,9 +199,10 @@ ka_isi_kirim() {
     local langkah="$1" detik="$2" kec="$3"
     ka_isi_judul
     ka_baris_info "[ File Dipilih ]" "$KA_FILE" "$PUTIH"
-    ka_baris_info "[ Ukuran ]" "$KA_UKURAN" "$KUNING_REDUP"
-    ka_baris_info "[ Waktu ]" "$(ka_format_waktu "$detik")" "$KUNING_REDUP"
-    ka_baris_info "[ Kecepatan ]" "$kec" "$KUNING_REDUP"
+    cetak ""
+    ka_baris_info "[ Waktu ]" "$(ka_format_waktu "$detik")" "$HIJAU_REDUP"
+    ka_baris_info "[ Ukuran ]" "$KA_UKURAN" "$HIJAU_REDUP"
+    ka_baris_info "[ Kecepatan ]" "$kec" "$HIJAU_REDUP"
     cetak ""
     ka_garis "┌" "┐"
     ka_kotak_baris "$ORANYE" "Mengirim"
@@ -377,9 +381,10 @@ ka_pesan_gagal() {
 ka_layar_selesai() {
     ka_judul
     ka_baris_info "[ File Dipilih ]" "$KA_FILE" "$PUTIH"
-    ka_baris_info "[ Ukuran ]" "$KA_UKURAN" "$KUNING_REDUP"
-    ka_baris_info "[ Waktu ]" "$(ka_format_waktu "$KA_DETIK")" "$KUNING_REDUP"
-    ka_baris_info "[ Kecepatan ]" "$KA_RATA rata-rata" "$KUNING_REDUP"
+    cetak ""
+    ka_baris_info "[ Waktu ]" "$(ka_format_waktu "$KA_DETIK")" "$HIJAU_REDUP"
+    ka_baris_info "[ Ukuran ]" "$KA_UKURAN" "$HIJAU_REDUP"
+    ka_baris_info "[ Kecepatan ]" "$KA_RATA rata-rata" "$HIJAU_REDUP"
     cetak ""
     ka_garis "┌" "┐"
     ka_kotak_baris "$HIJAU_TERANG" "[ OK ] File berhasil dikirim"
