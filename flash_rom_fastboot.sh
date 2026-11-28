@@ -123,43 +123,36 @@ baris_rom() {
     printf '%s' "$out"
 }
 
-# Baris "[ Label ] : nama": kurung putih, teks label dan nama oranye. Nama panjang dipecah di "_" atau "."
-# sesuai lebar layar (maks 50 kolom), baris lanjutannya sejajar dengan awal nama. Argumen: label, nama.
+# Baris "[ Label ] : nama": kurung putih, teks label dan nama oranye. Nama dimulai di kolom setelah titik dua.
+# Nama yang tidak muat dipecah di "_" atau "." supaya lebar baris penuh sampai ujung layar (maks 50 kolom),
+# baris lanjutannya sejajar dengan awal nama. Hanya kalau satu potongan tanpa pemisah lebih lebar dari layar,
+# potongan itu dipotong paksa. Argumen: label, nama.
 cetak_label_nama() {
-    local label="$1" nama="$2" kol lebar pad potongan cur="" b i=0 out=""
-    local -a bagian=() baris=()
+    local label="$1" nama="$2" kol awal lebar sisa cut pos out="" i=0
     kol=$(tput cols 2>/dev/null || echo 40)
     [ "$kol" -lt 32 ] && kol=32
     [ "$kol" -gt 50 ] && kol=50
-    lebar=$(( kol - ${#label} - 7 ))
+    awal="[ ${label} ] : "
+    lebar=$(( kol - ${#awal} ))
     [ "$lebar" -lt 12 ] && lebar=12
-    printf -v pad '%*s' $(( ${#label} + 7 )) ''
-    potongan="$nama"
-    while [[ "$potongan" =~ ^([^_.]*[_.])(.*)$ ]]; do
-        bagian+=("${BASH_REMATCH[1]}")
-        potongan="${BASH_REMATCH[2]}"
-    done
-    [ -n "$potongan" ] && bagian+=("$potongan")
-    for potongan in "${bagian[@]}"; do
-        while [ "${#potongan}" -gt "$lebar" ]; do
-            [ -n "$cur" ] && { baris+=("$cur"); cur=""; }
-            baris+=("${potongan:0:lebar}")
-            potongan="${potongan:lebar}"
-        done
-        if [ -n "$cur" ] && [ $(( ${#cur} + ${#potongan} )) -gt "$lebar" ]; then
-            baris+=("$cur"); cur="$potongan"
+    sisa="$nama"
+    while :; do
+        if [ "${#sisa}" -le "$lebar" ]; then
+            cut="$sisa"; sisa=""
         else
-            cur+="$potongan"
+            pos=-1
+            for ((i = 0; i < lebar; i++)); do
+                case "${sisa:i:1}" in _|.) pos=$i ;; esac
+            done
+            if [ "$pos" -ge 0 ]; then cut="${sisa:0:pos+1}"; else cut="${sisa:0:lebar}"; fi
+            sisa="${sisa:${#cut}}"
         fi
-    done
-    [ -n "$cur" ] && baris+=("$cur")
-    for b in "${baris[@]}"; do
-        if [ "$i" -eq 0 ]; then
-            out+="${PUTIH}[ ${ORANYE}${label}${PUTIH} ] : ${ORANYE}${b}"
+        if [ -z "$out" ]; then
+            out="${PUTIH}[ ${ORANYE}${label}${PUTIH} ] : ${ORANYE}${cut}"
         else
-            out+=$'\n'"${pad}${ORANYE}${b}"
+            out+=$'\n'"$(printf '%*s' "${#awal}" '')${ORANYE}${cut}"
         fi
-        i=$(( i + 1 ))
+        [ -z "$sisa" ] && break
     done
     cetak "${out}${RESET}"
 }
