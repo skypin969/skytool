@@ -31,8 +31,6 @@ KA_KOLOM=$(tput cols 2>/dev/null || echo 40)
 [ "$KA_KOLOM" -lt 32 ] && KA_KOLOM=32
 KA_KOTAK=$(( KA_KOLOM - 1 ))
 KA_DALAM=$(( KA_KOTAK - 4 ))
-# Lebar nilai di baris info: layar dikurangi label (16) dan " : " (3)
-KA_NILAI=$(( KA_KOLOM - 19 ))
 
 deteksi_bahasa() {
     local kode="${SKYTOOL_BAHASA:-}"
@@ -87,18 +85,11 @@ ka_tombol() {
 }
 
 # Baris info dengan label lebar tetap, supaya tanda ":" selalu sejajar.
-# Argumen: label, nilai, warna nilai. Nilai yang panjang dipotong dan lanjut ke baris berikutnya.
+# Argumen: label, nilai, warna nilai. Nilai ditampilkan utuh; kalau lebih lebar dari layar, Termux yang membungkusnya.
 ka_baris_info() {
-    local lbl bagian pertama=1
+    local lbl
     printf -v lbl '%-16s' "$1"
-    while IFS= read -r bagian; do
-        if [ "$pertama" = 1 ]; then
-            printf '%s%s%s : %s%s%s\033[K\n' "$ORANYE" "$lbl" "$RESET" "$3" "$bagian" "$RESET"
-            pertama=0
-        else
-            printf '%*s%s%s%s\033[K\n' 19 '' "$3" "$bagian" "$RESET"
-        fi
-    done < <(printf '%s\n' "$2" | fold -w "$KA_NILAI")
+    printf '%s%s%s : %s%s%s\033[K\n' "$ORANYE" "$lbl" "$RESET" "$3" "$2" "$RESET"
 }
 
 # Garis atas dan bawah kotak
@@ -115,14 +106,6 @@ ka_kotak_baris() {
     pad=$(( KA_DALAM - ${#teks} ))
     [ "$pad" -lt 0 ] && pad=0
     printf '%s│ %s%s%s%*s %s│%s\033[K\n' "$ABU_GELAP" "$warna" "$teks" "$RESET" "$pad" "" "$ABU_GELAP" "$RESET"
-}
-
-# Teks panjang di dalam kotak, dipotong sesuai lebar kotak. Argumen: warna, teks polos.
-ka_kotak_bungkus() {
-    local bagian
-    while IFS= read -r bagian; do
-        ka_kotak_baris "$1" "$bagian"
-    done < <(printf '%s\n' "$2" | fold -w "$KA_DALAM")
 }
 
 # Deretan titik di dalam kotak. Gelombang 5 titik menyala berjalan dari kiri ke kanan.
@@ -309,7 +292,6 @@ ka_layar_selesai() {
     cetak ""
     ka_garis "┌" "┐"
     ka_kotak_baris "$HIJAU_TERANG" "[ OK ] File berhasil dikirim"
-    ka_kotak_bungkus "$ABU_TEKS" "$KA_FILE"
     ka_garis "└" "┘"
     cetak ""
     cetak "${PUTIH}$(t "Lokasi di HP penerima: ${KA_TUJUAN}/" "Location on the receiving phone: ${KA_TUJUAN}/")${RESET}"
