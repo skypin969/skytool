@@ -183,10 +183,10 @@ ka_izin_usb() {
     if ! command -v termux-usb >/dev/null 2>&1; then
         return 0
     fi
-    dev=$(timeout 10 termux-usb -l 2>/dev/null | grep -o '/dev/bus/usb/[0-9/]*' | head -n 1)
-    if [ -n "$dev" ]; then
-        timeout 30 termux-usb -r "$dev" >/dev/null 2>&1
-    fi
+    # Semua perangkat USB yang terbaca diminta izinnya, satu per satu
+    while IFS= read -r dev; do
+        [ -n "$dev" ] && timeout 30 termux-usb -r "$dev" >/dev/null 2>&1
+    done < <(timeout 10 termux-usb -l 2>/dev/null | grep -o '/dev/bus/usb/[0-9/]*')
     return 0
 }
 
@@ -197,16 +197,12 @@ ka_cek_perangkat() {
         KA_PESAN="${MERAH}$(t "adb belum terpasang. Jalankan setup.sh dulu." "adb is not installed. Run setup.sh first.")${RESET}"
         return 1
     fi
+    # Setelah tombol 1: cek semua perangkat USB (izin), lalu baca daftar adb
+    ka_izin_usb
     keluaran=$(timeout 10 adb devices 2>/dev/null)
     baris=$(printf '%s\n' "$keluaran" | awk '$2 == "device" || $2 == "unauthorized" { print; exit }')
     if [ -z "$baris" ]; then
-        # Izin USB bisa belum aktif saat HP baru disambung: minta izin lagi, lalu cek sekali lagi
-        ka_izin_usb
-        keluaran=$(timeout 10 adb devices 2>/dev/null)
-        baris=$(printf '%s\n' "$keluaran" | awk '$2 == "device" || $2 == "unauthorized" { print; exit }')
-    fi
-    if [ -z "$baris" ]; then
-        KA_PESAN="${MERAH}$(t "HP penerima belum terdeteksi. Pastikan USB debugging aktif dan kabel OTG terpasang." "Receiving phone not detected. Make sure USB debugging is on and the OTG cable is connected.")${RESET}"
+        KA_PESAN="${MERAH}$(t "HP penerima belum terdeteksi. Jika belum terdeteksi, balik kabel OTG sampai HP penerima mengisi daya, lalu tekan 1 lagi." "Receiving phone not detected. If it is still not detected, turn the OTG cable around until the receiving phone charges, then press 1 again.")${RESET}"
         return 1
     fi
     if [ "$(printf '%s' "$baris" | awk '{ print $2 }')" = unauthorized ]; then
@@ -440,6 +436,4 @@ ka_utama() {
     done
 }
 
-# Izin USB diminta saat skrip dijalankan, supaya perangkat sudah terbaca saat tombol 1 ditekan
-ka_izin_usb
 ka_utama
