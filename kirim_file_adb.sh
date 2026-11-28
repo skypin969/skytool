@@ -236,33 +236,43 @@ ka_layar_awal() {
     printf '%s' "${PUTIH}$(t "Pilih nomor, lalu Enter: " "Choose a number, then Enter: ")${RESET}"
 }
 
+# Satu file di daftar: nomor di awal, nama dipotong rapi (sambungan baris menjorok), ukuran di baris bawah. Tanpa kotak.
+ka_tampil_item() {
+    local no="$1" nama="$2" ukuran="$3" bagian pertama=1
+    while IFS= read -r bagian; do
+        if [ "$pertama" = 1 ]; then
+            cetak "${PUTIH}[${ORANYE}${no}${PUTIH}]${RESET}$(printf '%*s' $((3 - ${#no})) '')${ORANYE}${bagian}${RESET}"
+            pertama=0
+        else
+            cetak "     ${ORANYE}${bagian}${RESET}"
+        fi
+    done < <(ka_pecah "$nama" "$((KA_DALAM - 5))")
+    cetak "     ${ABU_GELAP}$(ka_format_ukuran "$ukuran")${RESET}"
+}
+
 # Layar 2: daftar file di folder Download beserta ukurannya
 ka_layar_pilih() {
-    local f ukuran
-    local -a daftar=()
+    local f ukuran i
+    KA_DAFTAR=()
     ka_judul_rapat
-    cetak "${HIJAU_REDUP}$(t "HP penerima siap.Pilih file,lalu ketik namanya." "Receiving phone ready. Choose a file, then type its name.")${RESET}"
+    cetak "${HIJAU_REDUP}$(t "HP penerima siap.Pilih file,lalu ketik nomornya." "Receiving phone ready. Choose a file, then type its number.")${RESET}"
     cetak "${ORANYE}[ $(t "Folder" "Folder") ] ${PUTIH}: Download${RESET}"
     cetak ""
     if [ ! -d "$KA_DL" ]; then
         cetak "${MERAH}$(t "Folder Download belum bisa dibaca. Jalankan termux-setup-storage dulu." "Download folder cannot be read yet. Run termux-setup-storage first.")${RESET}"
     else
         while IFS= read -r f; do
-            daftar+=("$f")
+            KA_DAFTAR+=("$f")
         done < <( ( shopt -s nullglob dotglob; for f in "$KA_DL"/*; do [ -f "$f" ] && basename "$f"; done ) | sort )
-        if [ "${#daftar[@]}" -eq 0 ]; then
+        if [ "${#KA_DAFTAR[@]}" -eq 0 ]; then
             cetak "${ABU_GELAP}$(t "(tidak ada file di folder Download)" "(no file in Download folder)")${RESET}"
         else
             cetak "${ORANYE}[ $(t "File yang ada" "Available files") ] ${PUTIH}:${RESET}"
             cetak ""
-            for f in "${daftar[@]}"; do
+            for i in "${!KA_DAFTAR[@]}"; do
+                f="${KA_DAFTAR[$i]}"
                 ukuran=$(stat -c %s "$KA_DL/$f" 2>/dev/null || echo 0)
-                ka_garis "┌" "┐"
-                while IFS= read -r bagian; do
-                    ka_kotak_baris "$KUNING_REDUP" "$bagian"
-                done < <(ka_pecah "$f" "$KA_DALAM")
-                ka_kotak_baris "$ABU_GELAP" "$(ka_format_ukuran "$ukuran")"
-                ka_garis "└" "┘"
+                ka_tampil_item "$((i + 1))" "$f" "$ukuran"
             done
         fi
     fi
@@ -273,7 +283,7 @@ ka_layar_pilih() {
         cetak "$KA_PESAN"
         cetak ""
     fi
-    printf '%s' "${PUTIH}$(t "Ketik nama file, lalu Enter: " "Type the file name, then Enter: ")${RESET}"
+    printf '%s' "${PUTIH}$(t "Ketik nomor file, lalu Enter: " "Type the file number, then Enter: ")${RESET}"
 }
 
 # Mengirim file lewat adb push. Layar diperbarui tiap sekitar 0,1 detik sampai adb selesai.
@@ -375,8 +385,23 @@ ka_utama() {
             pilih)
                 ka_layar_pilih
                 read -r nama || return 0
+                # Nama hasil tempel sering ikut spasi atau tanda enter di ujung: buang dulu
+                nama="${nama%$'\r'}"
+                nama="${nama#"${nama%%[![:space:]]*}"}"
+                nama="${nama%"${nama##*[![:space:]]}"}"
                 KA_PESAN=""
+                # Nomor dari daftar diubah jadi nama file. Nomor di luar daftar ditolak.
+                if [[ "$nama" =~ ^[0-9]+$ ]] && [ "$nama" != 0 ]; then
+                    if [ "$nama" -ge 1 ] && [ "$nama" -le "${#KA_DAFTAR[@]}" ]; then
+                        nama="${KA_DAFTAR[$((nama - 1))]}"
+                    else
+                        KA_PESAN="${MERAH}$(t "Nomor itu tidak ada di daftar." "That number is not in the list.")${RESET}"
+                        nama="__salah__"
+                    fi
+                fi
                 case "$nama" in
+                    "__salah__")
+                        ;;
                     ""|0)
                         layar="awal"
                         ;;
