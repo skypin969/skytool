@@ -380,7 +380,38 @@ ka_pesan_gagal() {
 }
 
 # Layar 3: hasil kirim, kotak OK dengan nama file, lokasi, dan tombol lanjut
+# Layar selesai untuk lebih dari satu file: daftar hasil per file
+ka_layar_selesai_banyak() {
+    local entri status nama jumlah_ok=0 total="${#KA_HASIL[@]}"
+    for entri in "${KA_HASIL[@]}"; do
+        [ "${entri%%|*}" = 1 ] && jumlah_ok=$(( jumlah_ok + 1 ))
+    done
+    ka_judul
+    ka_cetak_rapi "$HIJAU_REDUP" "" "$(t "Selesai: ${jumlah_ok} dari ${total} file berhasil dikirim." "Done: ${jumlah_ok} of ${total} files sent.")"
+    cetak ""
+    for entri in "${KA_HASIL[@]}"; do
+        status="${entri%%|*}"
+        nama="${entri#*|}"
+        if [ "$status" = 1 ]; then
+            ka_cetak_rapi "$HIJAU_TERANG" "[ OK ] " "$nama" "       "
+        else
+            ka_cetak_rapi "$MERAH" "[ !! ] " "$nama" "       "
+        fi
+    done
+    cetak ""
+    ka_cetak_rapi "$PUTIH" "" "$(t "Lokasi di HP penerima: ${KA_TUJUAN}/" "Location on the receiving phone: ${KA_TUJUAN}/")"
+    cetak ""
+    ka_tombol 1 "$(t "Kirim file berikutnya" "Send next file")"
+    ka_tombol 0 "$(t "Kembali" "Back")"
+    cetak ""
+    printf '%s' "${PUTIH}$(t "Pilih nomor, lalu Enter: " "Choose a number, then Enter: ")${RESET}"
+}
+
 ka_layar_selesai() {
+    if [ "${#KA_HASIL[@]}" -gt 1 ]; then
+        ka_layar_selesai_banyak
+        return
+    fi
     ka_judul
     ka_baris_info "[ File Dipilih ]" "$KA_FILE" "$PUTIH"
     cetak ""
@@ -398,6 +429,45 @@ ka_layar_selesai() {
     ka_tombol 0 "$(t "Kembali" "Back")"
     cetak ""
     printf '%s' "${PUTIH}$(t "Pilih nomor, lalu Enter: " "Choose a number, then Enter: ")${RESET}"
+}
+
+# Mengubah daftar nomor (misalnya "1,3" atau "1 3") jadi daftar nama file di KA_PILIH.
+# Kalau ada nomor di luar daftar, KA_PILIH dikosongkan dan pesan merah ditampilkan.
+ka_ambil_pilihan() {
+    local no f salah=0
+    KA_PILIH=()
+    while IFS= read -r no; do
+        [ -z "$no" ] && continue
+        if [ "$no" -ge 1 ] && [ "$no" -le "${#KA_DAFTAR[@]}" ]; then
+            f="${KA_DAFTAR[$((no - 1))]}"
+            case " ${KA_PILIH[*]} " in
+                *" $f "*) ;;
+                *) KA_PILIH+=("$f") ;;
+            esac
+        else
+            salah=1
+        fi
+    done < <(printf '%s\n' "$1" | tr ', ' '\n\n')
+    if [ "$salah" = 1 ]; then
+        KA_PILIH=()
+        KA_PESAN="${MERAH}$(t "Nomor itu tidak ada di daftar." "That number is not in the list.")${RESET}"
+    fi
+}
+
+# Mengirim semua file yang dipilih, satu per satu. Kalau satu gagal, lanjut ke file berikutnya.
+# Hasil disimpan di KA_HASIL: "1|nama" berhasil, "0|nama" gagal.
+ka_kirim_banyak() {
+    local f
+    KA_HASIL=()
+    for f in "${KA_PILIH[@]}"; do
+        KA_FILE="$f"
+        if ka_kirim; then
+            KA_HASIL+=("1|$f")
+        else
+            ka_pesan_gagal
+            KA_HASIL+=("0|$f")
+        fi
+    done
 }
 
 ka_utama() {
@@ -432,39 +502,31 @@ ka_utama() {
                 nama="${nama#"${nama%%[![:space:]]*}"}"
                 nama="${nama%"${nama##*[![:space:]]}"}"
                 KA_PESAN=""
-                # Nomor dari daftar diubah jadi nama file. Nomor di luar daftar ditolak.
-                if [[ "$nama" =~ ^[0-9]+$ ]] && [ "$nama" != 0 ]; then
-                    if [ "$nama" -ge 1 ] && [ "$nama" -le "${#KA_DAFTAR[@]}" ]; then
-                        nama="${KA_DAFTAR[$((nama - 1))]}"
+                KA_PILIH=()
+                if [ -z "$nama" ] || [ "$nama" = 0 ]; then
+                    layar="awal"
+                elif [[ "$nama" =~ ^[0-9]+([\ ,]+[0-9]+)*$ ]]; then
+                    # Nomor bisa lebih dari satu, dipisah koma atau spasi: 1,3 atau 1 3
+                    ka_ambil_pilihan "$nama"
+                elif [[ "$nama" == */* ]]; then
+                    KA_PESAN="${MERAH}$(t "Ketik nama file saja, tanpa folder." "Type the file name only, without a folder.")${RESET}"
+                elif [ ! -f "$KA_DL/$nama" ]; then
+                    KA_PESAN="${MERAH}$(t "File itu tidak ada di folder Download." "That file is not in the Download folder.")${RESET}"
+                else
+                    KA_PILIH=("$nama")
+                fi
+                if [ "${#KA_PILIH[@]}" -gt 0 ]; then
+                    if ! ka_cek_perangkat; then
+                        layar="awal"
                     else
-                        KA_PESAN="${MERAH}$(t "Nomor itu tidak ada di daftar." "That number is not in the list.")${RESET}"
-                        nama="__salah__"
+                        ka_kirim_banyak
+                        if [ "${#KA_PILIH[@]}" -eq 1 ] && [ "${KA_HASIL[0]%%|*}" = 0 ]; then
+                            layar="pilih"
+                        else
+                            layar="selesai"
+                        fi
                     fi
                 fi
-                case "$nama" in
-                    "__salah__")
-                        ;;
-                    ""|0)
-                        layar="awal"
-                        ;;
-                    */*)
-                        KA_PESAN="${MERAH}$(t "Ketik nama file saja, tanpa folder." "Type the file name only, without a folder.")${RESET}"
-                        ;;
-                    *)
-                        if [ ! -f "$KA_DL/$nama" ]; then
-                            KA_PESAN="${MERAH}$(t "File itu tidak ada di folder Download." "That file is not in the Download folder.")${RESET}"
-                        elif ! ka_cek_perangkat; then
-                            layar="awal"
-                        else
-                            KA_FILE="$nama"
-                            if ka_kirim; then
-                                layar="selesai"
-                            else
-                                ka_pesan_gagal
-                            fi
-                        fi
-                        ;;
-                esac
                 ;;
             selesai)
                 ka_layar_selesai
