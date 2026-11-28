@@ -27,9 +27,13 @@ KA_RATA="-- MB/s"
 KA_UKURAN="-"
 
 # Lebar layar dan lebar kotak. Kotak dibuat sedikit lebih sempit dari layar.
-KA_KOLOM=$(tput cols 2>/dev/null || echo 40)
+KA_KOLOM=$({ stty size </dev/tty; } 2>/dev/null | awk '{ print $2 }')
+if [ -z "$KA_KOLOM" ] || [ "$KA_KOLOM" = 0 ]; then
+    KA_KOLOM=$(tput cols 2>/dev/null || echo 40)
+fi
 [ "$KA_KOLOM" -lt 32 ] && KA_KOLOM=32
 KA_KOTAK=$(( KA_KOLOM - 1 ))
+[ "$KA_KOTAK" -gt 50 ] && KA_KOTAK=50
 KA_DALAM=$(( KA_KOTAK - 4 ))
 
 deteksi_bahasa() {
@@ -260,9 +264,9 @@ ka_layar_pilih() {
             cetak "${ABU_GELAP}$(t "(tidak ada file di folder Download)" "(no file in Download folder)")${RESET}"
         else
             cetak "${ORANYE}[ $(t "File yang ada" "Available files") ] ${PUTIH}:${RESET}"
+            cetak ""
             for f in "${daftar[@]}"; do
                 ukuran=$(stat -c %s "$KA_DL/$f" 2>/dev/null || echo 0)
-                cetak ""
                 ka_garis "┌" "┐"
                 while IFS= read -r bagian; do
                     ka_kotak_baris "$KUNING_REDUP" "$bagian"
