@@ -13,6 +13,7 @@ ABU_TEKS="${ESC}[38;2;170;176;190m"
 ABU_GELAP="${ESC}[38;2;122;128;144m"
 MERAH="${ESC}[38;2;226;75;74m"
 HIJAU_REDUP="${ESC}[38;2;111;176;124m"
+HIJAU_TERANG="${ESC}[38;2;127;211;138m"
 KUNING_REDUP="${ESC}[38;2;201;169;68m"
 
 # Folder sumber di HP ini, folder tujuan di HP penerima, dan log adb (tidak ditampilkan di layar)
@@ -20,8 +21,17 @@ KA_DL="$HOME/storage/shared/Download"
 KA_TUJUAN="/sdcard/Download"
 KA_LOG="$HOME/skytool_kirim_file_adb.log"
 KA_PESAN=""
-KA_LABEL=""
 KA_FILE=""
+KA_DETIK=0
+KA_RATA="-- MB/s"
+
+# Lebar layar dan lebar kotak. Kotak dibuat sedikit lebih sempit dari layar.
+KA_KOLOM=$(tput cols 2>/dev/null || echo 40)
+[ "$KA_KOLOM" -lt 32 ] && KA_KOLOM=32
+KA_KOTAK=$(( KA_KOLOM - 1 ))
+KA_DALAM=$(( KA_KOTAK - 4 ))
+# Lebar nilai di baris info: layar dikurangi label (16) dan " : " (3)
+KA_NILAI=$(( KA_KOLOM - 19 ))
 
 deteksi_bahasa() {
     local kode="${SKYTOOL_BAHASA:-}"
@@ -75,14 +85,94 @@ ka_tombol() {
     fi
 }
 
-# Cek HP penerima lewat "adb devices -l". Hanya membaca, tidak mengubah HP.
+# Baris info dengan label lebar tetap, supaya tanda ":" selalu sejajar.
+# Argumen: label, nilai, warna nilai. Nilai yang panjang dipotong dan lanjut ke baris berikutnya.
+ka_baris_info() {
+    local lbl bagian pertama=1
+    printf -v lbl '%-16s' "$1"
+    while IFS= read -r bagian; do
+        if [ "$pertama" = 1 ]; then
+            printf '%s%s%s : %s%s%s\033[K\n' "$ORANYE" "$lbl" "$RESET" "$3" "$bagian" "$RESET"
+            pertama=0
+        else
+            printf '%*s%s%s%s\033[K\n' 19 '' "$3" "$bagian" "$RESET"
+        fi
+    done < <(printf '%s\n' "$2" | fold -w "$KA_NILAI")
+}
+
+# Garis atas dan bawah kotak
+ka_garis() {
+    local i
+    printf '%s%s' "$ABU_GELAP" "$1"
+    for ((i = 0; i < KA_KOTAK - 2; i++)); do printf '─'; done
+    printf '%s%s\033[K\n' "$2" "$RESET"
+}
+
+# Satu baris di dalam kotak. Argumen: warna, teks polos.
+ka_kotak_baris() {
+    local warna="$1" teks="$2" pad
+    pad=$(( KA_DALAM - ${#teks} ))
+    [ "$pad" -lt 0 ] && pad=0
+    printf '%s│ %s%s%s%*s %s│%s\033[K\n' "$ABU_GELAP" "$warna" "$teks" "$RESET" "$pad" "" "$ABU_GELAP" "$RESET"
+}
+
+# Teks panjang di dalam kotak, dipotong sesuai lebar kotak. Argumen: warna, teks polos.
+ka_kotak_bungkus() {
+    local bagian
+    while IFS= read -r bagian; do
+        ka_kotak_baris "$1" "$bagian"
+    done < <(printf '%s\n' "$2" | fold -w "$KA_DALAM")
+}
+
+# Deretan titik di dalam kotak. Gelombang 5 titik menyala berjalan dari kiri ke kanan.
+ka_kotak_titik() {
+    local langkah="$1" i fase lampu="" n pad
+    n=$(( (KA_DALAM + 1) / 2 ))
+    for ((i = 0; i < n; i++)); do
+        fase=$(( (langkah - i + 2 * n) % (2 * n) ))
+        if [ "$fase" -lt 5 ]; then
+            lampu+="${ORANYE}●"
+        else
+            lampu+="${ABU_GELAP}●"
+        fi
+        [ "$i" -lt $(( n - 1 )) ] && lampu+=" "
+    done
+    pad=$(( KA_DALAM - (2 * n - 1) ))
+    [ "$pad" -lt 0 ] && pad=0
+    printf '%s│ %s%s%*s %s│%s\033[K\n' "$ABU_GELAP" "$lampu" "$RESET" "$pad" "" "$ABU_GELAP" "$RESET"
+}
+
+# Format detik menjadi mm:ss
+ka_format_waktu() {
+    local wkt
+    printf -v wkt '%02d:%02d' $(( $1 / 60 )) $(( $1 % 60 ))
+    printf '%s' "$wkt"
+}
+
+# Isi satu gambar layar kirim. Argumen: langkah animasi, detik berjalan, kecepatan saat ini.
+ka_isi_kirim() {
+    local langkah="$1" detik="$2" kec="$3"
+    ka_isi_judul
+    ka_baris_info "[ File Dipilih ]" "$KA_FILE" "$PUTIH"
+    ka_baris_info "[ Waktu ]" "$(ka_format_waktu "$detik")" "$KUNING_REDUP"
+    ka_baris_info "[ Kecepatan ]" "$kec" "$KUNING_REDUP"
+    cetak ""
+    ka_garis "┌" "┐"
+    ka_kotak_baris "$ORANYE" "Mengirim"
+    ka_kotak_titik "$langkah"
+    ka_garis "└" "┘"
+    cetak ""
+    cetak "${KUNING_REDUP}$(t "Jangan cabut kabel OTG sampai layar ini selesai." "Do not unplug the OTG cable until this screen finishes.")${RESET}"
+}
+
+# Cek HP penerima lewat "adb devices". Hanya membaca, tidak mengubah HP.
 ka_cek_perangkat() {
-    local keluaran baris model device
+    local keluaran baris
     if ! command -v adb >/dev/null 2>&1; then
         KA_PESAN="${MERAH}$(t "adb belum terpasang. Jalankan setup.sh dulu." "adb is not installed. Run setup.sh first.")${RESET}"
         return 1
     fi
-    keluaran=$(timeout 10 adb devices -l 2>/dev/null)
+    keluaran=$(timeout 10 adb devices 2>/dev/null)
     baris=$(printf '%s\n' "$keluaran" | awk '$2 == "device" || $2 == "unauthorized" { print; exit }')
     if [ -z "$baris" ]; then
         KA_PESAN="${MERAH}$(t "HP penerima belum terdeteksi. Pastikan USB debugging aktif dan kabel OTG terpasang." "Receiving phone not detected. Make sure USB debugging is on and the OTG cable is connected.")${RESET}"
@@ -91,13 +181,6 @@ ka_cek_perangkat() {
     if [ "$(printf '%s' "$baris" | awk '{ print $2 }')" = unauthorized ]; then
         KA_PESAN="${MERAH}$(t "Izinkan USB debugging di HP penerima, lalu cek lagi." "Allow USB debugging on the receiving phone, then check again.")${RESET}"
         return 1
-    fi
-    model=$(printf '%s' "$baris" | grep -o 'model:[^ ]*' | head -n 1 | cut -d: -f2 | tr '_' ' ')
-    device=$(printf '%s' "$baris" | grep -o 'device:[^ ]*' | head -n 1 | cut -d: -f2)
-    if [ -n "$model" ] && [ -n "$device" ]; then
-        KA_LABEL="$model · $device"
-    else
-        KA_LABEL="${device:-perangkat}"
     fi
     KA_PESAN=""
     return 0
@@ -127,7 +210,6 @@ ka_layar_pilih() {
     local f ukuran
     local -a daftar=()
     ka_judul
-    cetak "${ORANYE}[ $(t "Penerima" "Receiver") ] ${PUTIH}: ${KA_LABEL}${RESET}"
     cetak "${HIJAU_REDUP}$(t "HP penerima siap. Pilih file, lalu ketik namanya." "Receiving phone ready. Choose a file, then type its name.")${RESET}"
     cetak ""
     cetak "${ORANYE}[ $(t "Folder" "Folder") ] ${PUTIH}: Download${RESET}"
@@ -158,42 +240,39 @@ ka_layar_pilih() {
     printf '%s' "${PUTIH}$(t "Ketik nama file, lalu Enter: " "Type the file name, then Enter: ")${RESET}"
 }
 
-# Isi satu gambar layar kirim. Argumen: nomor gambar (0-19) untuk menggeser titik yang menyala.
-ka_isi_kirim() {
-    local langkah="$1" i fase lampu=""
-    ka_isi_judul
-    cetak "${ORANYE}[ $(t "File Dipilih" "File Selected") ] ${PUTIH}: ${KA_FILE}${RESET}"
-    cetak ""
-    for ((i = 0; i < 10; i++)); do
-        fase=$(( (langkah - i + 20) % 20 ))
-        if [ "$fase" -lt 4 ]; then
-            lampu+="${ORANYE}•"
-        else
-            lampu+="${ABU_GELAP}•"
-        fi
-    done
-    cetak "${ABU_TEKS}$(t "Mengirim" "Sending")  [${lampu}${ABU_TEKS}]${RESET}"
-    cetak ""
-    cetak "${ABU_TEKS}$(t "mengirim file ke HP penerima... jangan cabut kabel OTG." "sending the file to the receiving phone... do not unplug the OTG cable.")${RESET}"
-}
-
-# Mengirim file lewat adb push. Animasi berjalan selama adb bekerja dan berhenti saat adb selesai.
+# Mengirim file lewat adb push. Layar diperbarui tiap sekitar 0,1 detik sampai adb selesai.
+# Kecepatan dihitung dari jumlah byte yang sudah dibaca proses adb (/proc/PID/io).
 ka_kirim() {
-    local pid langkah=0 rc
+    local pid langkah=0 mulai now detik=0 kec="-- MB/s" bytes="" bytes_lalu=0 t_lalu rc
     : >"$KA_LOG"
-    printf '\033[?1049h\033[2J'
+    mulai=$(date +%s)
+    t_lalu=$mulai
+    printf '\033[?1049h\033[2J\033[?25l'
     adb push "$KA_DL/$KA_FILE" "$KA_TUJUAN/" >>"$KA_LOG" 2>&1 &
     pid=$!
-    trap 'kill "$pid" 2>/dev/null; printf "\033[?1049l"' INT
+    trap 'kill "$pid" 2>/dev/null; printf "\033[?25h\033[?1049l"' INT
     while kill -0 "$pid" 2>/dev/null; do
-        printf '\033[H%s\033[J' "$(ka_isi_kirim "$langkah")"
-        langkah=$(( (langkah + 1) % 20 ))
+        now=$(date +%s)
+        if [ "$now" -gt "$t_lalu" ]; then
+            bytes=$(awk '/^rchar:/ { print $2 }' "/proc/$pid/io" 2>/dev/null)
+            if [ -n "$bytes" ]; then
+                kec=$(awk -v d=$(( bytes - bytes_lalu )) -v dt=$(( now - t_lalu )) 'BEGIN { printf "%.1f MB/s", d / 1048576 / dt }')
+                bytes_lalu=$bytes
+            fi
+            t_lalu=$now
+        fi
+        detik=$(( now - mulai ))
+        printf '\033[H%s\033[J' "$(ka_isi_kirim "$langkah" "$detik" "$kec")"
+        langkah=$(( langkah + 1 ))
         sleep 0.11
     done
     wait "$pid"
     rc=$?
+    KA_DETIK=$(( $(date +%s) - mulai ))
+    KA_RATA=$(grep -o '[0-9.]* MB/s' "$KA_LOG" | tail -n 1)
+    [ -z "$KA_RATA" ] && KA_RATA="-- MB/s"
     trap - INT
-    printf '\033[?1049l'
+    printf '\033[?25h\033[?1049l'
     return "$rc"
 }
 
@@ -212,15 +291,19 @@ ka_pesan_gagal() {
     esac
 }
 
-# Layar 3: hasil kirim dan lokasi file di HP penerima
+# Layar 3: hasil kirim, kotak OK dengan nama file, lokasi, dan tombol lanjut
 ka_layar_selesai() {
     ka_judul
-    cetak "${ORANYE}[ $(t "File Dipilih" "File Selected") ] ${PUTIH}: ${KA_FILE}${RESET}"
+    ka_baris_info "[ File Dipilih ]" "$KA_FILE" "$PUTIH"
+    ka_baris_info "[ Waktu ]" "$(ka_format_waktu "$KA_DETIK")" "$KUNING_REDUP"
+    ka_baris_info "[ Kecepatan ]" "$KA_RATA rata-rata" "$KUNING_REDUP"
     cetak ""
-    cetak "${HIJAU_REDUP}[ OK ] $(t "File terkirim" "File sent")${RESET}"
+    ka_garis "┌" "┐"
+    ka_kotak_baris "$HIJAU_TERANG" "[ OK ] File berhasil dikirim"
+    ka_kotak_bungkus "$ABU_TEKS" "$KA_FILE"
+    ka_garis "└" "┘"
     cetak ""
-    cetak "${KUNING_REDUP}$(t "Catatan" "Notes")${RESET}"
-    cetak "${PUTIH}$(t "Lokasi di HP penerima: ${KA_TUJUAN}/${KA_FILE}" "Location on the receiving phone: ${KA_TUJUAN}/${KA_FILE}")${RESET}"
+    cetak "${PUTIH}$(t "Lokasi di HP penerima: ${KA_TUJUAN}/" "Location on the receiving phone: ${KA_TUJUAN}/")${RESET}"
     cetak ""
     ka_tombol 1 "$(t "Kirim file berikutnya" "Send next file")"
     ka_tombol 0 "$(t "Kembali" "Back")"
