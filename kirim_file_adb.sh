@@ -129,15 +129,15 @@ ka_baris_info() {
     local dalam="${1%]}"
     dalam="${dalam%"${dalam##*[! ]}"}"
     printf -v lbl '%-14s ]' "$dalam"
-    # Nilai yang panjang dipotong per kata; baris lanjutannya menjorok sejajar nilai (19 kolom)
-    lebar=$(( KA_KOLOM - 2 - 19 ))
+    # Nilai yang panjang dipotong per kata; baris lanjutannya menjorok sejajar nilai (20 kolom)
+    lebar=$(( KA_KOLOM - 2 - 20 ))
     [ "$lebar" -lt 12 ] && lebar=12
     while IFS= read -r bagian; do
         if [ "$pertama" = 1 ]; then
-            printf '%s%s%s : %s%s%s\033[K\n' "$PUTIH" "$lbl" "$RESET" "$3" "$bagian" "$RESET"
+            printf '%s%s%s :  %s%s%s\033[K\n' "$PUTIH" "$lbl" "$RESET" "$3" "$bagian" "$RESET"
             pertama=0
         else
-            printf '%19s%s%s%s\033[K\n' "" "$3" "$bagian" "$RESET"
+            printf '%20s%s%s%s\033[K\n' "" "$3" "$bagian" "$RESET"
         fi
     done < <(printf '%s\n' "$2" | fold -s -w "$lebar")
 }
@@ -382,22 +382,37 @@ ka_pesan_gagal() {
 # Layar 3: hasil kirim, kotak OK dengan nama file, lokasi, dan tombol lanjut
 # Layar selesai untuk lebih dari satu file: daftar hasil per file
 ka_layar_selesai_banyak() {
-    local entri status nama jumlah_ok=0 total="${#KA_HASIL[@]}"
+    local entri status nama jumlah_ok=0 total="${#KA_HASIL[@]}" baris lebar_isi
     for entri in "${KA_HASIL[@]}"; do
         [ "${entri%%|*}" = 1 ] && jumlah_ok=$(( jumlah_ok + 1 ))
     done
+    lebar_isi=$(( KA_DALAM - 7 ))
     ka_judul
-    ka_cetak_rapi "$HIJAU_REDUP" "" "$(t "Selesai: ${jumlah_ok} dari ${total} file berhasil dikirim." "Done: ${jumlah_ok} of ${total} files sent.")"
-    cetak ""
+    ka_garis "┌" "┐"
+    while IFS= read -r baris; do
+        ka_kotak_baris "$HIJAU_TERANG" "$baris"
+    done < <(ka_pecah "$(t "Selesai: ${jumlah_ok} dari ${total} file berhasil dikirim." "Done: ${jumlah_ok} of ${total} files sent.")" "$KA_DALAM")
     for entri in "${KA_HASIL[@]}"; do
         status="${entri%%|*}"
         nama="${entri#*|}"
         if [ "$status" = 1 ]; then
-            ka_cetak_rapi "$HIJAU_TERANG" "[ OK ] " "$nama" "       "
+            warna="$HIJAU_TERANG"
+            awalan="[ OK ] "
         else
-            ka_cetak_rapi "$MERAH" "[ !! ] " "$nama" "       "
+            warna="$MERAH"
+            awalan="[ !! ] "
         fi
+        i=0
+        while IFS= read -r baris; do
+            if [ "$i" = 0 ]; then
+                ka_kotak_baris "$warna" "${awalan}${baris}"
+            else
+                ka_kotak_baris "$warna" "       ${baris}"
+            fi
+            i=$(( i + 1 ))
+        done < <(ka_pecah "$nama" "$lebar_isi")
     done
+    ka_garis "└" "┘"
     cetak ""
     ka_cetak_rapi "$PUTIH" "" "$(t "Lokasi di HP penerima: ${KA_TUJUAN}/" "Location on the receiving phone: ${KA_TUJUAN}/")"
     cetak ""
