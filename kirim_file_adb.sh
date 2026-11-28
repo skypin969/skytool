@@ -80,6 +80,17 @@ ka_judul() {
     ka_isi_judul
 }
 
+# Judul untuk layar daftar file: tanpa baris kosong setelah "KIRIM FILE ADB"
+ka_judul_rapat() {
+    clear
+    cetak ""
+    cetak_logo
+    cetak ""
+    cetak "${ABU_TEKS}${VERSI}${RESET}"
+    cetak ""
+    cetak "${TEBAL}${ORANYE}KIRIM FILE ADB${RESET}"
+}
+
 ka_tombol() {
     if [ "$1" = 0 ]; then
         cetak "${ABU_GELAP}[  0  ] [ ${2} ]${RESET}"
@@ -223,9 +234,8 @@ ka_layar_awal() {
 ka_layar_pilih() {
     local f ukuran
     local -a daftar=()
-    ka_judul
-    cetak "${HIJAU_REDUP}$(t "HP penerima siap. Pilih file, lalu ketik namanya." "Receiving phone ready. Choose a file, then type its name.")${RESET}"
-    cetak ""
+    ka_judul_rapat
+    cetak "${HIJAU_REDUP}$(t "HP penerima siap.Pilih file,lalu ketik namanya." "Receiving phone ready. Choose a file, then type its name.")${RESET}"
     cetak "${ORANYE}[ $(t "Folder" "Folder") ] ${PUTIH}: Download${RESET}"
     cetak ""
     if [ ! -d "$KA_DL" ]; then
