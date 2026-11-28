@@ -46,7 +46,18 @@ cetak() {
     printf '%s\033[K\n' "$1"
 }
 
-# Logo SKYTOOL: SKY putih, TOOL oranye (huruf pagga, tiga baris)
+# Logo SKYTOOL: SKY putih, TOOL oranye (huruf pagga, tiga baris)# Garis atas dan bawah judul: sudut bulat, putus-putus oranye dan putih selang-seling.
+# Argumen: sudut kiri, sudut kanan, teks judul.
+garis_judul() {
+    local n=$(( ${#3} + 2 )) i out="${ORANYE}$1"
+    for ((i = 0; i < n; i++)); do
+        if (( i % 2 == 0 )); then out+="${ORANYE}┄"; else out+="${PUTIH}┄"; fi
+    done
+    out+="${ORANYE}$2${RESET}"
+    printf '%s' "$out"
+}
+
+
 cetak_logo() {
     cetak "${TEBAL}${PUTIH}░█▀▀░█░█░█░█${ORANYE}░▀█▀░█▀█░█▀█░█░░${RESET}"
     cetak "${TEBAL}${PUTIH}░▀▀█░█▀▄░░█░${ORANYE}░░█░░█░█░█░█░█░░${RESET}"
@@ -98,7 +109,11 @@ susun_layar() {
     cetak ""
     cetak "${ABU_TEKS}${VERSI}${RESET}"
     cetak ""
-    cetak "${TEBAL}${ORANYE}$(t "ＭＥＮＹＩＡＰＫＡＮ ＴＥＲＭＵＸ" "ＳＥＴＵＰ ＴＥＲＭＵＸ")${RESET}"
+    local judul_setup
+    judul_setup=$(t "MENYIAPKAN TERMUX" "SETTING UP TERMUX")
+    cetak "${TEBAL}$(garis_judul "╭" "╮" "$judul_setup")"
+    cetak "${TEBAL}${ORANYE}  ${judul_setup}${RESET}"
+    cetak "${TEBAL}$(garis_judul "╰" "╯" "$judul_setup")"
     cetak ""
     cetak "${PUTIH}[${bar}${PUTIH}]  [  ${ORANYE}${persen}%${PUTIH}  ]  [  ${ORANYE}${selesai}/${TOTAL}${PUTIH}  ]${RESET}"
     cetak ""
