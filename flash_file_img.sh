@@ -294,6 +294,7 @@ fi_menu_awal() {
     fi_judul
     teks=$(t "Cek fastboot" "Check fastboot")
     cetak "${PUTIH}[  ${ORANYE}1${PUTIH}  ] [ ${ORANYE}${teks}${PUTIH} ]${RESET}"
+    cetak ""
     cetak "${ABU_GELAP}[  0  ] [ $(t "Kembali" "Back") ]${RESET}"
     cetak ""
     cetak "${ABU_GELAP}$(t "Sambungkan HP dalam mode fastboot," "Connect the phone in fastboot mode,")${RESET}"
