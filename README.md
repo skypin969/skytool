@@ -55,7 +55,7 @@ source <(curl -sS "https://raw.githubusercontent.com/skypin969/skytool/main/menu
 The main menu `menu.sh` opens other scripts from the repo based on the number you choose:
 - `1` FLASH ROM FASTBOOT TGZ opens `flash_rom_fastboot.sh`. See the section below.
 - `2` FLASH FILE IMG opens `flash_file_img.sh`. It flashes one `.img` file to one partition. See the section below.
-- `3` ADB SIDELOAD is not built yet.
+- `3` ADB SIDELOAD opens `adb_sideload.sh`. See the section below.
 
 ---
 
@@ -82,3 +82,18 @@ Pilih `2` di menu utama.
 3. `[ Partisi Dipilih ]`, `[ Folder ] : Download`, dan `[ File img yang ada ]`: ketik nama file, lalu Enter.
 4. Hasil muncul dengan `[ OK ]` atau `[ !! ]`, lalu log di `~/skytool_flash_img.log`.
 5. `[ 1 ] [ Reboot perangkat ]` atau `[ 2 ] [ Reboot recovery ]`, lalu `[ 0 ] [ Kembali ]`.
+
+---
+
+## ADB SIDELOAD
+
+Pilih `3` di menu utama.
+
+1. Di HP target: masuk recovery, lalu pilih `Apply update` → `Apply from ADB`. Sambungkan kabel OTG dari HP target ke HP ini.
+2. `[ 1 ] [ Cek ADB Sideload ]`: tekan `1`. Jika muncul popup izin USB, ketuk Izinkan.
+3. `[ Perangkat ]` dan `[ File zip yang ada ]` muncul. Ketik nama file zip dari folder Download, lalu Enter.
+4. `Mengirim [••••••••••]` bergerak selama pengiriman. Tidak ada persentase.
+5. Hasil muncul dengan `[ OK ] Zip terkirim`, lalu catatan untuk HP target.
+6. `[ 1 ] [ Kirim zip berikutnya ]` atau `[ 0 ] [ Kembali ]`.
+
+Log adb disimpan di `~/skytool_adb_sideload.log`.
