@@ -106,9 +106,11 @@ Log adb disimpan di `~/skytool_adb_sideload.log`.
 Pilih `4` di menu utama. Dipakai untuk mengirim file dari folder Download HP ini ke HP penerima lewat kabel OTG dengan `adb push`.
 
 1. Di HP penerima: aktifkan USB debugging. Sambungkan kabel OTG dari HP penerima ke HP ini.
-2. Layar daftar menampilkan `HP penerima siap.Pilih file,lalu ketik namanya.`, `[ Folder ] : Download`, dan `[ File yang ada ]`. Setiap file tampil dalam kotak sendiri dengan ukuran di baris bawahnya.
-3. Ketik nama file, lalu Enter.
-4. Info `File Dipilih`, `Ukuran`, `Waktu`, dan `Kecepatan` tampil selama pengiriman, dengan `Mengirim [••••••••••]`. Jangan cabut kabel OTG sampai layar ini selesai.
-5. Hasil muncul dengan `[ OK ] File berhasil dikirim`, lokasi di `/sdcard/Download/` pada HP penerima, lalu `[ 1 ] [ Kirim file berikutnya ]` atau `[ 0 ] [ Kembali ]`.
+2. Tekan `1` lalu Enter untuk mencari HP penerima. Jika HP penerima belum terdeteksi, bolak-balik kabel OTG sampai HP penerima mengisi daya, lalu tekan `1` lagi.
+3. Layar daftar menampilkan `HP PENERIMA SIAP`, `[ Folder ] : Download`, dan `[ File yang ada ]`. Setiap file diberi nomor dan ukurannya tampil di baris bawah.
+   Hanya berkas yang ada langsung di folder Download yang tampil. Folder di dalam Download, beserta isinya, tidak tampil dan tidak bisa dikirim. Pindahkan berkasnya ke folder Download langsung jika ingin mengirimnya.
+4. Ketik nomor file, lalu Enter. Untuk mengirim lebih dari satu file, pisahkan nomornya dengan koma atau spasi, misalnya `1,3`. File dikirim satu per satu; jika satu file gagal, pengiriman lanjut ke file berikutnya.
+5. Info `File Dipilih`, `Waktu`, `Ukuran`, dan `Kecepatan` tampil selama pengiriman, dengan `Mengirim` dan titik-titik yang berjalan. Jangan cabut kabel OTG sampai layar ini selesai.
+6. Hasil muncul dengan `[ OK ] File berhasil dikirim`, lokasi di `/sdcard/Download/` pada HP penerima, lalu `[ 1 ] [ Kirim file berikutnya ]` atau `[ 0 ] [ Kembali ]`. Jika memilih beberapa file, layar hasil menampilkan `[ OK ]` atau `[ !! ]` untuk setiap file.
 
 Log disimpan di `~/skytool_kirim_file_adb.log`.
