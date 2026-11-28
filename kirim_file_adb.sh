@@ -130,15 +130,15 @@ ka_baris_info() {
     dalam="${dalam%"${dalam##*[! ]}"}"
     dalam="${dalam#\[ }"
     printf -v lbl '%-12s' "$dalam"
-    # Nilai yang panjang dipotong per kata; baris lanjutannya menjorok sejajar nilai (20 kolom)
-    lebar=$(( KA_KOLOM - 2 - 20 ))
+    # Nilai yang panjang dipotong per kata; baris lanjutannya menjorok sejajar nilai (19 kolom)
+    lebar=$(( KA_KOLOM - 2 - 19 ))
     [ "$lebar" -lt 12 ] && lebar=12
     while IFS= read -r bagian; do
         if [ "$pertama" = 1 ]; then
-            printf '%s[ %s%s%s ] :  %s%s%s\033[K\n' "$PUTIH" "$ORANYE" "$lbl" "$PUTIH" "$3" "$bagian" "$RESET"
+            printf '%s[ %s%s%s ] : %s%s%s\033[K\n' "$PUTIH" "$ORANYE" "$lbl" "$PUTIH" "$3" "$bagian" "$RESET"
             pertama=0
         else
-            printf '%20s%s%s%s\033[K\n' "" "$3" "$bagian" "$RESET"
+            printf '%19s%s%s%s\033[K\n' "" "$3" "$bagian" "$RESET"
         fi
     done < <(printf '%s\n' "$2" | fold -s -w "$lebar")
 }
