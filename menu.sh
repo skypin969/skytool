@@ -72,6 +72,7 @@ gambar_menu_utama() {
     cetak "$(baris_menu 1 "FLASH ROM FASTBOOT TGZ")"
     cetak "$(baris_menu 2 "FLASH FILE IMG")"
     cetak "$(baris_menu 3 "ADB SIDELOAD")"
+    cetak "$(baris_menu 4 "KIRIM FILE ADB")"
     cetak ""
     cetak "${ABU_GELAP}[  0  ] [  $(t "KELUAR" "EXIT")  ]${RESET}"
     cetak ""
@@ -117,6 +118,9 @@ menu_utama() {
                 ;;
             3)
                 buka_skrip adb_sideload.sh
+                ;;
+            4)
+                buka_skrip kirim_file_adb.sh
                 ;;
             *)
                 MENU_PESAN="${MERAH}$(t "Nomor itu tidak ada di daftar." "That number is not in the list.")${RESET}"
