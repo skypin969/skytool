@@ -491,20 +491,11 @@ proses_flash() {
         sleep 0.5
     done
 
-    judul_proses "$folder" "$nama"
-    cetak "${HIJAU_REDUP}device connected${RESET}"
-    cetak ""
-    cetak "${PUTIH}Flashing process will start now...${RESET}"
-    cetak ""
+    # Device sudah terhubung: layar flash menampilkan "device connected" dan "Flashing process will start now..."
+    # tepat di bawah judul, dalam satu layar yang sama
+    _fl_siap=1
     rc=0
     tampil_flash "$folder" "$folder/$skrip" "$fb" "$nama" || rc=$?
-    # Seperti MiTool: setelah skrip selesai tidak ada prompt tambahan, hasilnya langsung dicatat
-    cetak ""
-    if [ "$rc" -eq 0 ]; then
-        cetak "${HIJAU_REDUP}Flashing complete${RESET}"
-    else
-        cetak "${MERAH}Flashing failed (exit code ${rc})${RESET}"
-    fi
     # Hasil tetap di layar: menu tidak digambar ulang dan tidak kembali ke daftar
     SKYTOOL_SELESAI=1
     return 0
@@ -671,6 +662,12 @@ _fl_isi() {
     fi
 
     _fl_header "$_fl_folder" "$_fl_pilihan"
+    if [ "${_fl_siap:-0}" = 1 ]; then
+        cetak "${HIJAU_REDUP}device connected${RESET}"
+        cetak ""
+        cetak "${PUTIH}Flashing process will start now...${RESET}"
+        cetak ""
+    fi
     # Bar progres, tahap, dan baris SEKARANG tidak ditampilkan lagi. Hanya status gagal/selesai yang tetap muncul
     if [ -n "$_fl_gagal" ]; then
         cetak "${MERAH}$(t "GAGAL: " "FAILED: ")${_fl_gagal:0:40}${RESET}"
@@ -803,12 +800,12 @@ tampil_flash() {
     elif [ -z "$_fl_gagal" ]; then
         _fl_gagal="exit code $rc"
     fi
-    # Keluar dari layar penuh, lalu tulis hasil akhir ke layar biasa agar tetap terlihat
+    # Hasil akhir tetap di layar penuh yang sama (logo tidak dicetak dua kali). Menunggu Enter sebelum kembali ke menu
     trap - INT
-    local akhir
-    akhir=$(_fl_isi)
+    _fl_gambar
+    printf '\n%s' "$(t "Tekan Enter untuk kembali ke menu" "Press Enter to return to menu")"
+    read -r _ < /dev/tty
     printf '\033[?25h\033[?1049l'
-    printf '%s\n' "$akhir"
     return "$rc"
 }
 
