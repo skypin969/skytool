@@ -198,7 +198,7 @@ fi_pilih_file() {
             cetak "${PUTIH}[ ${ORANYE}$(t "File img yang ada" "Available img files")${PUTIH} ] :${RESET}"
             cetak ""
             for i in "${!daftar[@]}"; do
-                cetak "${KUNING_REDUP}  ${daftar[$i]}${RESET}"
+                cetak "${PUTIH}[ ${ORANYE}$((i + 1))${PUTIH} ] ${KUNING_REDUP}${daftar[$i]}${RESET}"
                 # Satu baris kosong di antara setiap file
                 [ "$i" -lt $(( ${#daftar[@]} - 1 )) ] && cetak ""
             done
@@ -207,16 +207,16 @@ fi_pilih_file() {
     cetak ""
     fi_baris "$ABU_GELAP" 0 "$(t "Kembali" "Back")"
     cetak ""
-    printf '%s' "${PUTIH}$(t "Ketik nama file, lalu Enter: " "Type the file name, then Enter: ")${RESET}"
-    read -r nama || return 1
-    case "$nama" in
+    printf '%s' "${PUTIH}$(t "Pilih nomor file, lalu Enter: " "Choose a file number, then Enter: ")${RESET}"
+    read -r nomor || return 1
+    case "$nomor" in
         ""|0) return 1 ;;
-        */*) FI_PESAN="${MERAH}$(t "Ketik nama file saja, tanpa folder." "Type the file name only, without a folder.")${RESET}"; return 1 ;;
     esac
-    if [ ! -f "$FI_DL/$nama" ] || [[ "${nama,,}" != *.img ]]; then
-        FI_PESAN="${MERAH}$(t "File itu tidak ada di folder Download." "That file is not in the Download folder.")${RESET}"
+    if [[ ! "$nomor" =~ ^[0-9]+$ ]] || [ "$nomor" -lt 1 ] || [ "$nomor" -gt "${#daftar[@]}" ]; then
+        FI_PESAN="${MERAH}$(t "Nomor itu tidak ada di daftar. Ketik nomor file, atau 0 untuk kembali." "That number is not in the list. Type a file number, or 0 to go back.")${RESET}"
         return 1
     fi
+    nama="${daftar[$((nomor - 1))]}"
     FI_FILE="$nama"
     FI_PATH="$FI_DL/$nama"
     return 0
