@@ -89,7 +89,8 @@ gambar_menu_utama() {
 # Kalau skrip belum ada di repo atau HP tidak terhubung internet, layar menu tetap jalan.
 buka_skrip() {
     local kode
-    if ! kode=$(curl -fsS "$SKYTOOL_BASE/$1" 2>/dev/null); then
+    # Parameter unik di belakang nama file agar cache jaringan tidak memberi skrip lama
+    if ! kode=$(curl -fsS "$SKYTOOL_BASE/$1?v=$(date +%s)" 2>/dev/null); then
         MENU_PESAN="${ABU_TEKS}$(t "Menu ini belum dibuat, atau HP tidak terhubung internet." "This menu is not ready yet, or the phone is not connected to the internet.")${RESET}"
         return 1
     fi
