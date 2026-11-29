@@ -145,6 +145,7 @@ as_layar_awal() {
     as_cetak_rapi "$PUTIH" "" "4. $(t "Kembali ke sini, tekan 1. Jika popup USB muncul, pilih Oke." "Come back here, press 1. If the USB popup appears, tap OK.")" "   "
     cetak ""
     as_tombol 1 "$(t "Cek ADB Sideload" "Check ADB Sideload")"
+    cetak ""
     as_tombol 0 "$(t "Kembali" "Back")"
     cetak ""
     if [ -n "$AS_PESAN" ]; then
