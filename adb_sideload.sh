@@ -141,11 +141,10 @@ as_layar_awal() {
     cetak ""
     as_cetak_rapi "$PUTIH" "" "1. $(t "Masuk recovery, lalu pilih Apply update → Apply from ADB" "Enter recovery, then choose Apply update → Apply from ADB")" "   "
     as_cetak_rapi "$PUTIH" "" "2. $(t "Sambungkan kabel OTG dari HP target ke HP ini" "Connect the OTG cable from the target phone to this phone")" "   "
+    as_cetak_rapi "$PUTIH" "" "3. $(t "Setelah tekan 1, jika muncul popup izin USB, pilih Oke." "After pressing 1, if the USB permission popup appears, tap OK.")" "   "
     cetak ""
     as_tombol 1 "$(t "Cek ADB Sideload" "Check ADB Sideload")"
     as_tombol 0 "$(t "Kembali" "Back")"
-    cetak ""
-    as_cetak_rapi "$KUNING_REDUP" "" "$(t "Jika muncul popup izin USB, ketuk Izinkan." "If a USB permission popup appears, tap Allow.")"
     cetak ""
     if [ -n "$AS_PESAN" ]; then
         cetak "$AS_PESAN"
