@@ -684,9 +684,10 @@ _fl_isi() {
     local tinggi=20 kolom iw rows=() r mulai isi gar sisi
     kolom=$(_fl_lebar)
     iw=$((kolom - 4))
-    for ((j = 0; j < ${#_fl_log[@]}; j++)); do
+    # Hanya baris paling bawah yang dibutuhkan untuk kotak yang dipecah; semua baris log tetap tersimpan
+    for ((j = ${#_fl_log[@]} - 1; j >= 0 && ${#rows[@]} < tinggi; j--)); do
         _fl_pecah_baris "${_fl_log[j]}" "$iw"
-        rows+=("${_fl_pecah[@]}")
+        rows=("${_fl_pecah[@]}" "${rows[@]}")
     done
     mulai=$(( ${#rows[@]} - tinggi )); [ "$mulai" -lt 0 ] && mulai=0
     # Gaya sama seperti judul menu: sudut bulat, garis putus-putus oranye dan putih bergantian, tanpa garis samping
@@ -794,7 +795,6 @@ tampil_flash() {
         # Buang kode warna/kontrol agar kotak log tetap rapi
         line=$(printf '%s' "$line" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r//g')
         _fl_log+=("$line")
-        [ "${#_fl_log[@]}" -gt 60 ] && _fl_log=("${_fl_log[@]:1}")
         _fl_proses "$line"
         _fl_gambar
     done < <( (cd "$folder" && PATH="$(dirname "$fb"):$PATH" bash "$skrip" 2>&1); echo "__RC=$?" )
