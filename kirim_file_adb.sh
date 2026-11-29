@@ -306,7 +306,7 @@ ka_layar_awal() {
     cetak ""
     ka_cetak_rapi "$PUTIH" "" "1. $(t "Aktifkan USB debugging (Opsi pengembang)" "Turn on USB debugging (Developer options)")" "   "
     ka_cetak_rapi "$PUTIH" "" "2. $(t "Sambungkan kabel OTG (kabel data) dari HP penerima ke HP ini" "Connect the OTG cable (data cable) from the receiving phone to this phone")" "   "
-    ka_cetak_rapi "$PUTIH" "" "3. $(t "Setelah tekan 1, di HP penerima jika muncul popup \"Izinkan debugging USB\" pilih Oke." "After pressing 1, on the receiving phone, if the \"Allow USB debugging\" popup appears, tap OK.")" "   "
+    ka_cetak_rapi "$PUTIH" "" "3. $(t "Setelah tekan 1, jika muncul popup debugging USB, pilih Oke." "After pressing 1, if the USB debugging popup appears, tap OK.")" "   "
     cetak ""
     ka_tombol 1 "$(t "Cek HP Penerima" "Check Receiving Phone")"
     cetak ""
