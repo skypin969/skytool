@@ -74,6 +74,28 @@ as_judul() {
     as_isi_judul
 }
 
+# Lebar layar untuk membungkus teks. Sama dengan KIRIM FILE ADB.
+AS_KOLOM=$({ stty size </dev/tty; } 2>/dev/null | awk '{ print $2 }')
+if [ -z "$AS_KOLOM" ] || [ "$AS_KOLOM" = 0 ]; then
+    AS_KOLOM=$(tput cols 2>/dev/null || echo 40)
+fi
+[ "$AS_KOLOM" -lt 32 ] && AS_KOLOM=32
+
+# Teks panjang dibungkus rapi. Baris lanjutan diberi indentasi yang sama dengan awalannya.
+as_cetak_rapi() {
+    local warna="$1" awalan="$2" teks="$3" lanjut="${4:-$2}" lebar bagian pertama=1
+    lebar=$(( AS_KOLOM - 2 - ${#lanjut} ))
+    [ "$lebar" -lt 20 ] && lebar=20
+    while IFS= read -r bagian; do
+        if [ "$pertama" = 1 ]; then
+            cetak "${warna}${awalan}${bagian}${RESET}"
+            pertama=0
+        else
+            cetak "${warna}${lanjut}${bagian}${RESET}"
+        fi
+    done < <(printf '%s\n' "$teks" | fold -s -w "$lebar")
+}
+
 # Satu tombol: nomor oranye, nama oranye. Nomor 0 (Kembali) dibuat abu-abu.
 as_tombol() {
     if [ "$1" = 0 ]; then
@@ -115,14 +137,15 @@ as_cek_perangkat() {
 # Layar 1: petunjuk untuk HP target, dan tombol Cek ADB Sideload
 as_layar_awal() {
     as_judul
-    cetak "${KUNING_REDUP}$(t "Sebelum tekan 1, di HP target:" "Before pressing 1, on the target phone:")${RESET}"
-    cetak "${PUTIH}   1. $(t "Masuk recovery, lalu pilih Apply update → Apply from ADB" "Enter recovery, then choose Apply update → Apply from ADB")${RESET}"
-    cetak "${PUTIH}   2. $(t "Sambungkan kabel OTG dari HP target ke HP ini" "Connect the OTG cable from the target phone to this phone")${RESET}"
+    as_cetak_rapi "$KUNING_REDUP" "" "$(t "Sebelum tekan 1, di HP target:" "Before pressing 1, on the target phone:")"
+    cetak ""
+    as_cetak_rapi "$PUTIH" "" "1. $(t "Masuk recovery, lalu pilih Apply update → Apply from ADB" "Enter recovery, then choose Apply update → Apply from ADB")" "   "
+    as_cetak_rapi "$PUTIH" "" "2. $(t "Sambungkan kabel OTG dari HP target ke HP ini" "Connect the OTG cable from the target phone to this phone")" "   "
     cetak ""
     as_tombol 1 "$(t "Cek ADB Sideload" "Check ADB Sideload")"
     as_tombol 0 "$(t "Kembali" "Back")"
     cetak ""
-    cetak "${KUNING_REDUP}$(t "Jika muncul popup izin USB, ketuk Izinkan." "If a USB permission popup appears, tap Allow.")${RESET}"
+    as_cetak_rapi "$KUNING_REDUP" "" "$(t "Jika muncul popup izin USB, ketuk Izinkan." "If a USB permission popup appears, tap Allow.")"
     cetak ""
     if [ -n "$AS_PESAN" ]; then
         cetak "$AS_PESAN"
