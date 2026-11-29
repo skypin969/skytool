@@ -127,11 +127,20 @@ baris_rom() {
 # Nama yang tidak muat dipecah di "_" atau "." supaya lebar baris penuh sampai ujung layar (maks 50 kolom),
 # baris lanjutannya sejajar dengan awal nama. Hanya kalau satu potongan tanpa pemisah lebih lebar dari layar,
 # potongan itu dipotong paksa. Argumen: label, nama.
+# Lebar layar 32 sampai 50 kolom. stty membaca terminal lewat stdin, jadi tetap benar walau dipanggil di dalam $( ) (tput gagal di sana)
+_fl_lebar() {
+    local k
+    k=$(stty size 2>/dev/null | cut -d' ' -f2)
+    [ -z "$k" ] && k=$(tput cols 2>/dev/null)
+    [ -z "$k" ] && k=40
+    [ "$k" -lt 32 ] && k=32
+    [ "$k" -gt 50 ] && k=50
+    echo "$k"
+}
+
 cetak_label_nama() {
     local label="$1" nama="$2" kol awal lebar sisa cut pos out="" i=0
-    kol=$(tput cols 2>/dev/null || echo 40)
-    [ "$kol" -lt 32 ] && kol=32
-    [ "$kol" -gt 50 ] && kol=50
+    kol=$(_fl_lebar)
     awal="[ ${label} ] : "
     lebar=$(( kol - ${#awal} ))
     [ "$lebar" -lt 12 ] && lebar=12
@@ -416,9 +425,7 @@ _fl_header() {
     cetak ""
     # Pilihan script flash: "[ Pilihan script flash ] : nama", dipecah di spasi, "_" atau "." agar tidak terpotong di tengah kata
     local kolom awal_p p_lab k
-    kolom=$(tput cols 2>/dev/null || echo 40)
-    [ "$kolom" -lt 32 ] && kolom=32
-    [ "$kolom" -gt 50 ] && kolom=50
+    kolom=$(_fl_lebar)
     p_lab=$(t "Script flash" "Flash script")
     awal_p="[ ${p_lab} ] : "
     _fl_pecah_baris "$nama" $((kolom - ${#awal_p}))
@@ -673,9 +680,7 @@ _fl_isi() {
 
     # Kotak log: tinggi dan lebar tetap, isinya log asli dari skrip flash. Baris lama naik dan hilang dari kotak
     local tinggi=20 kolom iw rows=() r mulai isi gar sisi
-    kolom=$(tput cols 2>/dev/null || echo 40)
-    [ "$kolom" -lt 32 ] && kolom=32
-    [ "$kolom" -gt 50 ] && kolom=50
+    kolom=$(_fl_lebar)
     iw=$((kolom - 4))
     for ((j = 0; j < ${#_fl_log[@]}; j++)); do
         _fl_pecah_baris "${_fl_log[j]}" "$iw"
