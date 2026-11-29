@@ -197,17 +197,16 @@ fi_pilih_file() {
         else
             cetak "${PUTIH}[ ${ORANYE}$(t "File img yang ada" "Available img files")${PUTIH} ] :${RESET}"
             cetak ""
+            # Format sama dengan daftar partisi: nomor dan nama berwarna oranye, tanpa baris kosong
             for i in "${!daftar[@]}"; do
-                cetak "${PUTIH}[ ${ORANYE}$((i + 1))${PUTIH} ] ${KUNING_REDUP}${daftar[$i]}${RESET}"
-                # Satu baris kosong di antara setiap file
-                [ "$i" -lt $(( ${#daftar[@]} - 1 )) ] && cetak ""
+                fi_baris "$ORANYE" "$((i + 1))" "${daftar[$i]}"
             done
         fi
     fi
     cetak ""
     fi_baris "$ABU_GELAP" 0 "$(t "Kembali" "Back")"
     cetak ""
-    printf '%s' "${PUTIH}$(t "Pilih nomor file, lalu Enter: " "Choose a file number, then Enter: ")${RESET}"
+    printf '%s' "${PUTIH}$(t "Pilih nomor, lalu Enter: " "Choose a number, then Enter: ")${RESET}"
     read -r nomor || return 1
     case "$nomor" in
         ""|0) return 1 ;;
