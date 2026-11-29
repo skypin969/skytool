@@ -411,8 +411,21 @@ _fl_header() {
     cetak ""
     cetak "${TEBAL}${ORANYE}$(t "ＰＲＯＳＥＳ ＦＬＡＳＨ ＲＯＭ" "ＰＲＯＣＥＳＳ ＦＬＡＳＨ ＲＯＭ")${RESET}"
     cetak ""
-    cetak "${ABU_TEKS}$(t "ROM: " "ROM: ")${PUTIH}$(basename "$folder")${RESET}"
-    cetak "${ABU_TEKS}$(t "Pilihan: " "Option: ")${PUTIH}${nama}${RESET}"
+    # Sama seperti layar pilih ROM: "[ ROM Dipilih ] : nama", nama dipecah di "_" atau "."
+    cetak_label_nama "$(t "ROM Dipilih" "ROM Selected")" "$(basename "$folder")"
+    cetak ""
+    # Pilihan script flash: "[ Pilihan script flash ] : nama", dipecah di spasi, "_" atau "." agar tidak terpotong di tengah kata
+    local kolom awal_p p_lab k
+    kolom=$(tput cols 2>/dev/null || echo 40)
+    [ "$kolom" -lt 32 ] && kolom=32
+    [ "$kolom" -gt 50 ] && kolom=50
+    p_lab=$(t "Script flash" "Flash script")
+    awal_p="[ ${p_lab} ] : "
+    _fl_pecah_baris "$nama" $((kolom - ${#awal_p}))
+    cetak "${PUTIH}[ ${ORANYE}${p_lab}${PUTIH} ] : ${ORANYE}${_fl_pecah[0]}${RESET}"
+    for ((k = 1; k < ${#_fl_pecah[@]}; k++)); do
+        cetak "${ORANYE}$(printf '%*s' "${#awal_p}" '')${_fl_pecah[k]}${RESET}"
+    done
     cetak ""
 }
 
@@ -649,38 +662,66 @@ _fl_isi() {
     fi
 
     _fl_header "$_fl_folder" "$_fl_pilihan"
-    cetak "${PUTIH}[${bar}${PUTIH}]  [  ${ORANYE}${persen}%${PUTIH}  ]${RESET}"
-    cetak "${PUTIH}[  ${ORANYE}$(t "tahap ${dn} dari ${_fl_n}" "step ${dn} of ${_fl_n}")${PUTIH}  ]  [  ${ORANYE}$(t "sisa ± ${sisa} detik" "left ± ${sisa} sec")${PUTIH}  ]${RESET}"
-    cetak ""
-
+    # Bar progres, tahap, dan baris SEKARANG tidak ditampilkan lagi. Hanya status gagal/selesai yang tetap muncul
     if [ -n "$_fl_gagal" ]; then
         cetak "${MERAH}$(t "GAGAL: " "FAILED: ")${_fl_gagal:0:40}${RESET}"
+        cetak ""
     elif [ "$_fl_selesai" = 1 ]; then
         cetak "${HIJAU_REDUP}$(t "SELESAI" "COMPLETE")${RESET}"
-    else
-        extra=""
-        [ -n "$_fl_chunk" ] && extra="  ${_fl_chunk}"
-        if [ -n "$_fl_cur" ]; then
-            cetak "${PUTIH}$(t "SEKARANG: " "NOW: ")${ORANYE}${_fl_cur}${ABU_TEKS}${extra}${RESET}"
-        else
-            cetak ""
-        fi
+        cetak ""
     fi
-    cetak ""
 
-    cetak "${KUNING_REDUP}$(t "[HAPUS DATA] ${dE}/${nE}" "[ERASE] ${dE}/${nE}")${RESET}"
-    cetak ""
-    cetak "${KUNING_REDUP}$(t "[FLASH IMAGE] ${dF}/${nF}" "[FLASH IMAGES] ${dF}/${nF}")${RESET}"
-    lo=$((fc - 1)); [ "$lo" -lt 0 ] && lo=0
-    hi=$((fc + 1)); [ "$hi" -ge "$nF" ] && hi=$((nF - 1))
-    for ((j = lo; j <= hi; j++)); do
-        k=${_fl_fidx[j]}
-        cetak "  $(_fl_baris "${_fl_stat[k]}" "${_fl_nama[k]}")"
+    # Kotak log: tinggi dan lebar tetap, isinya log asli dari skrip flash. Baris lama naik dan hilang dari kotak
+    local tinggi=20 kolom iw rows=() r mulai isi gar sisi
+    kolom=$(tput cols 2>/dev/null || echo 40)
+    [ "$kolom" -lt 32 ] && kolom=32
+    [ "$kolom" -gt 50 ] && kolom=50
+    iw=$((kolom - 4))
+    for ((j = 0; j < ${#_fl_log[@]}; j++)); do
+        _fl_pecah_baris "${_fl_log[j]}" "$iw"
+        rows+=("${_fl_pecah[@]}")
     done
-    cetak ""
-    cetak "${KUNING_REDUP}$(t "[SELESAI] ${dS}/${nS}" "[FINISH] ${dS}/${nS}")${RESET}"
-    cetak ""
+    mulai=$(( ${#rows[@]} - tinggi )); [ "$mulai" -lt 0 ] && mulai=0
+    # Gaya sama seperti judul menu: sudut bulat, garis putus-putus oranye dan putih bergantian, tanpa garis samping
+    local garis_atas="" garis_bawah="" q
+    for ((q = 0; q < iw + 2; q++)); do
+        if (( q % 2 == 0 )); then garis_atas+="${ORANYE}┄"; else garis_atas+="${PUTIH}┄"; fi
+    done
+    garis_bawah=$garis_atas
+    cetak "${TEBAL}${ORANYE}╭${garis_atas}${ORANYE}╮${RESET}"
+    for ((r = 0; r < tinggi; r++)); do
+        isi="${rows[mulai + r]:-}"
+        # Garis samping bergantian oranye dan putih per baris, seperti garis putus-putus atas dan bawah
+        if (( r % 2 == 0 )); then sisi=$ORANYE; else sisi=$PUTIH; fi
+        cetak "${TEBAL}${sisi}│${RESET} ${KUNING_REDUP}$(printf '%-*s' "$iw" "$isi")${RESET} ${TEBAL}${sisi}│${RESET}"
+    done
+    cetak "${TEBAL}${ORANYE}╰${garis_bawah}${ORANYE}╯${RESET}"
+    # Peringatan dipecah di spasi agar pas dengan lebar layar, tidak terpotong di tengah kata
+    local peringatan_teks
+    peringatan_teks=$(t "Jangan cabut kabel atau matikan HP sampai proses selesai." "Do not unplug the cable or turn off the phone until the process finishes.")
+    _fl_pecah_baris "$peringatan_teks" "$kolom"
+    for ((r = 0; r < ${#_fl_pecah[@]}; r++)); do
+        cetak "${KUNING_REDUP}${_fl_pecah[r]}${RESET}"
+    done
     cetak "${ABU_GELAP}$(t "Log: ~/skytool_flash.log" "Log: ~/skytool_flash.log")${RESET}"
+}
+
+# Memecah satu baris log agar pas di lebar $2: dipecah setelah spasi, "_" atau "."; kalau tidak ada, dipotong pas lebar
+_fl_pecah_baris() {
+    local s="$1" w="$2" p i
+    _fl_pecah=()
+    [ "$w" -lt 8 ] && w=8
+    while [ "${#s}" -gt "$w" ]; do
+        p=0
+        for ((i = w; i > 0; i--)); do
+            case "${s:i-1:1}" in _ | . | " ") p=$i; break ;; esac
+        done
+        [ "$p" -le 0 ] && p=$w
+        _fl_pecah+=("${s:0:p}")
+        s=${s:p}
+        while [ "${s:0:1}" = " " ]; do s=${s:1}; done
+    done
+    _fl_pecah+=("$s")
 }
 
 # Menggambar ulang dari pojok kiri atas dalam satu kali tulis: tidak menumpuk dan tidak berkedip
@@ -704,6 +745,7 @@ tampil_flash() {
         _fl_n=$((_fl_n + 1))
     done < <(_fl_parse "$skrip")
     _fl_cur=""; _fl_curj=""; _fl_chunk=""; _fl_gagal=""; _fl_selesai=0
+    _fl_log=()
     _fl_folder="$folder"; _fl_pilihan="$pilihan"
     # Layar penuh terpisah (alternate screen): hasil gambar tidak ikut terdorong ke atas saat layar penuh
     printf '\033[?1049h\033[2J'
@@ -717,6 +759,10 @@ tampil_flash() {
             continue
         fi
         printf '%s\n' "$line" >> "$HOME/skytool_flash.log"
+        # Buang kode warna/kontrol agar kotak log tetap rapi
+        line=$(printf '%s' "$line" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r//g')
+        _fl_log+=("$line")
+        [ "${#_fl_log[@]}" -gt 60 ] && _fl_log=("${_fl_log[@]:1}")
         _fl_proses "$line"
         _fl_gambar
     done < <( (cd "$folder" && PATH="$(dirname "$fb"):$PATH" bash "$skrip" 2>&1); echo "__RC=$?" )
