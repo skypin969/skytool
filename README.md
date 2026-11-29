@@ -80,7 +80,7 @@ Pilih `2` di menu utama.
 
 1. `[ 1 ] [ Cek fastboot ]`: tekan `1` setelah HP masuk mode fastboot.
 2. `[ 1 ] [ boot ]` ... `[ 5 ] [ lainnya ]`: pilih partisi. Tambah `a` atau `b` untuk slot, misalnya `1b`, atau ketik `5super` untuk partisi lain.
-3. `[ Partisi Dipilih ]`, `[ Folder ] : Download`, dan `[ File img yang ada ]`: ketik nama file, lalu Enter.
+3. `[ Partisi Dipilih ]`, `[ Folder ] : Download`, dan `[ File img yang ada ]`: file ditampilkan bernomor (`[ 1 ] [ nama file ]`, `[ 2 ] [ nama file ]`, dan seterusnya). Ketik nomor file, lalu Enter. Ketik `0` untuk kembali.
 4. Hasil muncul dengan `[ OK ]` atau `[ !! ]`, lalu log di `~/skytool_flash_img.log`.
 5. `[ 1 ] [ Reboot perangkat ]` atau `[ 2 ] [ Reboot recovery ]`, lalu `[ 0 ] [ Kembali ]`.
 
