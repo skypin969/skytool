@@ -763,10 +763,18 @@ tampil_flash() {
     trap 'printf "\033[?25h\033[?1049l"' INT
     _fl_gambar
     _fl_frame=0
+    local ch buf=""
     while :; do
-        # Baca baris dengan batas 0,3 detik: kalau tidak ada baris baru, garis kotak tetap digambar ulang agar bergerak
-        if IFS= read -r -t 0.3 line; then
-            :
+        # Dibaca per karakter dengan batas 0,3 detik. Fastboot kadang mencetak awal baris lalu menunggu
+        # transfer selesai, jadi potongan itu disimpan dulu sampai ada baris baru (tidak ikut hilang).
+        # Kalau tidak ada karakter baru, garis kotak tetap digambar ulang agar bergerak.
+        line=""
+        if IFS= read -r -N 1 -t 0.3 ch; then
+            if [ "$ch" != $'\n' ]; then
+                buf+="$ch"
+                continue
+            fi
+            line=$buf; buf=""
         else
             rd=$?
             if [ "$rd" -gt 128 ]; then
@@ -774,7 +782,8 @@ tampil_flash() {
                 _fl_gambar
                 continue
             fi
-            [ -z "$line" ] && break
+            [ -z "$buf" ] && break
+            line=$buf; buf=""
         fi
         line=${line%$'\r'}
         if [[ "$line" == __RC=* ]]; then
