@@ -74,12 +74,30 @@ as_judul() {
     as_isi_judul
 }
 
-# Lebar layar untuk membungkus teks. Sama dengan KIRIM FILE ADB.
-AS_KOLOM=$({ stty size </dev/tty; } 2>/dev/null | awk '{ print $2 }')
-if [ -z "$AS_KOLOM" ] || [ "$AS_KOLOM" = 0 ]; then
-    AS_KOLOM=$(tput cols 2>/dev/null || echo 40)
-fi
+# Lebar layar 32 sampai 50 kolom, sama dengan kotak log FLASH ROM FASTBOOT
+AS_KOLOM=$(stty size </dev/tty 2>/dev/null | cut -d' ' -f2)
+[ -z "$AS_KOLOM" ] && AS_KOLOM=$(tput cols </dev/tty 2>/dev/null)
+[ -z "$AS_KOLOM" ] && AS_KOLOM=50
 [ "$AS_KOLOM" -lt 32 ] && AS_KOLOM=32
+[ "$AS_KOLOM" -gt 50 ] && AS_KOLOM=50
+
+# Kotak abu-abu untuk langkah. Garis solid, lebar sama dengan kotak log FLASH ROM FASTBOOT.
+# Setiap langkah dibungkus di dalam kotak, baris lanjutan diberi indentasi 3 spasi.
+as_kotak_langkah() {
+    local iw=$(( AS_KOLOM - 4 )) garis="" q nomor=0 teks baris
+    for ((q = 0; q < AS_KOLOM - 2; q++)); do garis+="─"; done
+    cetak "${ABU_GELAP}┌${garis}┐${RESET}"
+    while IFS= read -r baris; do
+        # Spasi pengisi dihitung dari jumlah karakter (${#}), bukan byte, supaya tanda → tidak menggeser garis kanan
+        cetak "${ABU_GELAP}│ ${KUNING_REDUP}${baris}$(printf '%*s' $(( iw - ${#baris} )) '')${ABU_GELAP} │${RESET}"
+    done < <(
+        while IFS= read -r teks; do
+            nomor=$(( nomor + 1 ))
+            printf '%s\n' "$teks" | fold -s -w $(( iw - 3 )) | awk -v n="$nomor" 'NR == 1 { print n ". " $0; next } { print "   " $0 }'
+        done
+    )
+    cetak "${ABU_GELAP}└${garis}┘${RESET}"
+}
 
 # Teks panjang dibungkus rapi. Baris lanjutan diberi indentasi yang sama dengan awalannya.
 as_cetak_rapi() {
@@ -137,12 +155,13 @@ as_cek_perangkat() {
 # Layar 1: petunjuk untuk HP target, dan tombol Cek ADB Sideload
 as_layar_awal() {
     as_judul
-    as_cetak_rapi "$KUNING_REDUP" "" "$(t "Sebelum tekan 1, di HP target:" "Before pressing 1, on the target phone:")"
+    as_cetak_rapi "$KUNING_REDUP" "" "$(t "Sebelum tekan 1, baca langkah di bawah ini." "Before pressing 1, read the steps below.")"
     cetak ""
-    as_cetak_rapi "$PUTIH" "" "1. $(t "Di recovery pilih: Factory reset, lalu konfirmasi (hanya untuk pemasangan rom pertama)" "In recovery choose: Factory reset, then confirm (only for the first ROM install)")" "   "
-    as_cetak_rapi "$PUTIH" "" "2. $(t "Selanjutnya pasang kabel OTG, di HP ini ketuk notifikasi \"Mengisi daya perangkat ini\", lalu pilih: \"pengisian daya terbalik\"." "Next, connect the OTG cable, on this phone tap the \"Charging this device\" notification, then choose: \"reverse charging\".")" "   "
-    as_cetak_rapi "$PUTIH" "" "3. $(t "Lalu pilih: Apply update → Apply from ADB" "Then choose: Apply update → Apply from ADB")" "   "
-    as_cetak_rapi "$PUTIH" "" "4. $(t "Kembali ke sini, tekan 1. Jika popup USB muncul, pilih Oke." "Come back here, press 1. If the USB popup appears, tap OK.")" "   "
+    as_kotak_langkah < <(printf '%s\n' \
+        "$(t "Di recovery pilih: Factory reset, lalu konfirmasi (hanya untuk pemasangan rom pertama)" "In recovery choose: Factory reset, then confirm (only for the first ROM install)")" \
+        "$(t "Selanjutnya pasang kabel OTG, di HP ini ketuk notifikasi \"Mengisi daya perangkat ini\", lalu pilih: \"pengisian daya terbalik\"." "Next, connect the OTG cable, on this phone tap the \"Charging this device\" notification, then choose: \"reverse charging\".")" \
+        "$(t "Lalu pilih: Apply update → Apply from ADB" "Then choose: Apply update → Apply from ADB")" \
+        "$(t "Kembali ke sini, tekan 1. Jika popup USB muncul, pilih Oke." "Come back here, press 1. If the USB popup appears, tap OK.")")
     cetak ""
     as_tombol 1 "$(t "Cek ADB Sideload" "Check ADB Sideload")"
     cetak ""
