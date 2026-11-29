@@ -130,9 +130,10 @@ baris_rom() {
 # Lebar layar 32 sampai 50 kolom. stty membaca terminal lewat stdin, jadi tetap benar walau dipanggil di dalam $( ) (tput gagal di sana)
 _fl_lebar() {
     local k
-    k=$(stty size 2>/dev/null | cut -d' ' -f2)
-    [ -z "$k" ] && k=$(tput cols 2>/dev/null)
-    [ -z "$k" ] && k=40
+    # Baca dari /dev/tty, bukan stdin: stdin bisa berupa pipa saat skrip dijalankan lewat source <( )
+    k=$(stty size </dev/tty 2>/dev/null | cut -d' ' -f2)
+    [ -z "$k" ] && k=$(tput cols </dev/tty 2>/dev/null)
+    [ -z "$k" ] && k=50
     [ "$k" -lt 32 ] && k=32
     [ "$k" -gt 50 ] && k=50
     echo "$k"
@@ -156,14 +157,15 @@ cetak_label_nama() {
             if [ "$pos" -ge 0 ]; then cut="${sisa:0:pos+1}"; else cut="${sisa:0:lebar}"; fi
             sisa="${sisa:${#cut}}"
         fi
+        # Setiap baris dicetak sendiri agar sisa karakter di kanan ikut terhapus (\033[K berlaku per baris)
         if [ -z "$out" ]; then
-            out="${PUTIH}[ ${ORANYE}${label}${PUTIH} ] : ${ORANYE}${cut}"
+            cetak "${PUTIH}[ ${ORANYE}${label}${PUTIH} ] : ${ORANYE}${cut}${RESET}"
+            out=1
         else
-            out+=$'\n'"$(printf '%*s' "${#awal}" '')${ORANYE}${cut}"
+            cetak "$(printf '%*s' "${#awal}" '')${ORANYE}${cut}${RESET}"
         fi
         [ -z "$sisa" ] && break
     done
-    cetak "${out}${RESET}"
 }
 
 # Ukuran satu ROM: file .tgz dari ukuran file, folder dari total isinya (dalam GB atau MB).
@@ -755,8 +757,10 @@ tampil_flash() {
     _fl_folder="$folder"; _fl_pilihan="$pilihan"
     # Layar penuh terpisah (alternate screen): hasil gambar tidak ikut terdorong ke atas saat layar penuh
     printf '\033[?1049h\033[2J'
+    # Kursor disembunyikan selama proses flash agar layar tidak berkedip
+    printf '\033[?25l'
     # Kalau Ctrl+C ditekan, keluar dari layar penuh agar terminal tidak tertinggal di mode itu
-    trap 'printf "\033[?1049l"' INT
+    trap 'printf "\033[?25h\033[?1049l"' INT
     _fl_gambar
     _fl_frame=0
     while :; do
@@ -803,7 +807,7 @@ tampil_flash() {
     trap - INT
     local akhir
     akhir=$(_fl_isi)
-    printf '\033[?1049l'
+    printf '\033[?25h\033[?1049l'
     printf '%s\n' "$akhir"
     return "$rc"
 }
