@@ -139,9 +139,10 @@ as_layar_awal() {
     as_judul
     as_cetak_rapi "$KUNING_REDUP" "" "$(t "Sebelum tekan 1, di HP target:" "Before pressing 1, on the target phone:")"
     cetak ""
-    as_cetak_rapi "$PUTIH" "" "1. $(t "Masuk recovery, lalu pilih Apply update → Apply from ADB" "Enter recovery, then choose Apply update → Apply from ADB")" "   "
-    as_cetak_rapi "$PUTIH" "" "2. $(t "Sambungkan kabel OTG dari HP target ke HP ini" "Connect the OTG cable from the target phone to this phone")" "   "
-    as_cetak_rapi "$PUTIH" "" "3. $(t "Setelah tekan 1, jika muncul popup izin USB, pilih Oke." "After pressing 1, if the USB permission popup appears, tap OK.")" "   "
+    as_cetak_rapi "$PUTIH" "" "1. $(t "Di recovery pilih: Factory reset, lalu konfirmasi (hanya untuk pemasangan rom pertama)" "In recovery choose: Factory reset, then confirm (only for the first ROM install)")" "   "
+    as_cetak_rapi "$PUTIH" "" "2. $(t "Selanjutnya pasang kabel, ketuk notifikasi \"Mengisi daya perangkat ini\", lalu pilih: \"pengisian daya terbalik\"." "Next, connect the cable, tap the \"Charging this device\" notification, then choose: \"reverse charging\".")" "   "
+    as_cetak_rapi "$PUTIH" "" "3. $(t "Lalu pilih: Apply update → Apply from ADB" "Then choose: Apply update → Apply from ADB")" "   "
+    as_cetak_rapi "$PUTIH" "" "4. $(t "Kembali ke sini, tekan 1 (Cek ADB Sideload), setujui popup izin USB jika muncul." "Come back here, press 1 (Check ADB Sideload), approve the USB permission popup if it appears.")" "   "
     cetak ""
     as_tombol 1 "$(t "Cek ADB Sideload" "Check ADB Sideload")"
     as_tombol 0 "$(t "Kembali" "Back")"
