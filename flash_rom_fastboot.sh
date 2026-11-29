@@ -693,8 +693,7 @@ _fl_isi() {
     # Gaya sama seperti judul menu: sudut bulat, garis putus-putus oranye dan putih bergantian, tanpa garis samping
     local garis_atas="" garis_bawah="" q
     for ((q = 0; q < iw + 2; q++)); do
-        # Pola oranye-putih bergeser satu langkah setiap gambar ulang, sehingga garis terlihat berjalan
-        if (( (q + ${_fl_frame:-0}) % 2 == 0 )); then garis_atas+="${ORANYE}┄"; else garis_atas+="${PUTIH}┄"; fi
+        if (( q % 2 == 0 )); then garis_atas+="${ORANYE}┄"; else garis_atas+="${PUTIH}┄"; fi
     done
     garis_bawah=$garis_atas
     cetak "${TEBAL}${ORANYE}╭${garis_atas}${ORANYE}╮${RESET}"
@@ -763,26 +762,18 @@ tampil_flash() {
     # Kalau Ctrl+C ditekan, keluar dari layar penuh agar terminal tidak tertinggal di mode itu
     trap 'printf "\033[?25h\033[?1049l"' INT
     _fl_gambar
-    _fl_frame=0
     local ch buf=""
     while :; do
-        # Dibaca per karakter dengan batas 0,3 detik. Fastboot kadang mencetak awal baris lalu menunggu
-        # transfer selesai, jadi potongan itu disimpan dulu sampai ada baris baru (tidak ikut hilang).
-        # Kalau tidak ada karakter baru, garis kotak tetap digambar ulang agar bergerak.
+        # Dibaca per karakter. Fastboot kadang mencetak awal baris lalu menunggu transfer selesai,
+        # jadi potongan itu disimpan dulu sampai ada baris baru (tidak ikut hilang).
         line=""
-        if IFS= read -r -N 1 -t 0.3 ch; then
+        if IFS= read -r -N 1 ch; then
             if [ "$ch" != $'\n' ]; then
                 buf+="$ch"
                 continue
             fi
             line=$buf; buf=""
         else
-            rd=$?
-            if [ "$rd" -gt 128 ]; then
-                _fl_frame=$((_fl_frame + 1))
-                _fl_gambar
-                continue
-            fi
             [ -z "$buf" ] && break
             line=$buf; buf=""
         fi
