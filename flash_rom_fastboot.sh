@@ -785,12 +785,13 @@ tampil_flash() {
             continue
         fi
         printf '%s\n' "$line" >> "$HOME/skytool_flash.log"
-        # Buang kode warna/kontrol agar kotak log tetap rapi
-        line=$(printf '%s' "$line" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r//g')
-        _fl_log+=("$line")
-        _fl_proses "$line"
-        # Baris mentah langsung ditulis, tidak digambar ulang
-        cetak "${KUNING_REDUP}${line}${RESET}"
+        # Salinan tanpa kode warna/kontrol hanya untuk membaca tahap, bukan untuk ditampilkan
+        bersih=$(printf '%s' "$line" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r//g')
+        _fl_log+=("$bersih")
+        _fl_proses "$bersih"
+        # Tampilan memakai teks asli, hanya karakter \r yang dibuang agar baris tidak saling menimpa
+        tampil=${line//$'\r'/}
+        cetak "${KUNING_REDUP}${tampil}${RESET}"
     done < <( (cd "$folder" && PATH="$(dirname "$fb"):$PATH" bash "$skrip" 2>&1); echo "__RC=$?" )
 
     if [ "$rc" -eq 0 ]; then
