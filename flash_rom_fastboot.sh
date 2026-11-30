@@ -661,54 +661,57 @@ _fl_isi() {
         sisa=$(( detik * (_fl_n - dn) / dn ))
     fi
 
-    _fl_header "$_fl_folder" "$_fl_pilihan"
-    if [ "${_fl_siap:-0}" = 1 ]; then
-        cetak "${HIJAU_REDUP}device connected${RESET}"
-        cetak ""
-        cetak "${PUTIH}Flashing process will start now...${RESET}"
-        cetak ""
-    fi
-    # Bar progres, tahap, dan baris SEKARANG tidak ditampilkan lagi. Hanya status gagal/selesai yang tetap muncul
-    if [ -n "$_fl_gagal" ]; then
-        cetak "${MERAH}$(t "GAGAL: " "FAILED: ")${_fl_gagal:0:40}${RESET}"
-        cetak ""
-    elif [ "$_fl_selesai" = 1 ]; then
-        cetak "${HIJAU_REDUP}$(t "SELESAI" "COMPLETE")${RESET}"
-        cetak ""
-    fi
-
-    # Kotak log: tinggi dan lebar tetap, isinya log asli dari skrip flash. Baris lama naik dan hilang dari kotak
-    local tinggi=20 kolom iw rows=() r mulai isi gar sisi
+    # Tampilan asli: header tetap di atas, lalu baris log asli tanpa kotak. Baris lama terdorong ke atas
+    # dan hilang dari layar, tetapi tetap tersimpan di ~/skytool_flash.log
+    local hdr kolom trows avail nh nf r j
+    local -a rows=() kaki=()
+    hdr=$(
+        _fl_header "$_fl_folder" "$_fl_pilihan"
+        if [ "${_fl_siap:-0}" = 1 ]; then
+            cetak "${HIJAU_REDUP}device connected${RESET}"
+            cetak ""
+            cetak "${PUTIH}Flashing process will start now...${RESET}"
+            cetak ""
+        fi
+        if [ -n "$_fl_gagal" ]; then
+            cetak "${MERAH}$(t "GAGAL: " "FAILED: ")${_fl_gagal:0:40}${RESET}"
+            cetak ""
+        elif [ "$_fl_selesai" = 1 ]; then
+            cetak "${HIJAU_REDUP}$(t "SELESAI" "COMPLETE")${RESET}"
+            cetak ""
+        fi
+    )
     kolom=$(_fl_lebar)
-    iw=$((kolom - 4))
-    # Hanya baris paling bawah yang dibutuhkan untuk kotak yang dipecah; semua baris log tetap tersimpan
-    for ((j = ${#_fl_log[@]} - 1; j >= 0 && ${#rows[@]} < tinggi; j--)); do
-        _fl_pecah_baris "${_fl_log[j]}" "$iw"
+    # Kaki: peringatan dan lokasi log, di bawah baris log
+    _fl_pecah_baris "$(t "Jangan cabut kabel atau matikan HP sampai proses selesai." "Do not unplug the cable or turn off the phone until the process finishes.")" "$kolom"
+    kaki=("${_fl_pecah[@]}")
+    kaki+=("$(t "Log: ~/skytool_flash.log" "Log: ~/skytool_flash.log")")
+    trows=$(stty size </dev/tty 2>/dev/null | cut -d' ' -f1)
+    [ -z "$trows" ] || [ "$trows" -lt 10 ] && trows=$(tput lines </dev/tty 2>/dev/null)
+    [ -z "$trows" ] || [ "$trows" -lt 10 ] && trows=30
+    # Baris log yang dibungkus pas lebar layar, paling bawah yang dipakai
+    for ((j = ${#_fl_log[@]} - 1; j >= 0; j--)); do
+        _fl_pecah_baris "${_fl_log[j]}" "$kolom"
         rows=("${_fl_pecah[@]}" "${rows[@]}")
+        [ "${#rows[@]}" -gt "$trows" ] && break
     done
-    mulai=$(( ${#rows[@]} - tinggi )); [ "$mulai" -lt 0 ] && mulai=0
-    # Gaya sama seperti judul menu: sudut bulat, garis putus-putus oranye dan putih bergantian, tanpa garis samping
-    local garis_atas="" garis_bawah="" q
-    for ((q = 0; q < iw + 2; q++)); do
-        if (( q % 2 == 0 )); then garis_atas+="${ORANYE}┄"; else garis_atas+="${PUTIH}┄"; fi
+    nh=$(printf '%s' "$hdr" | awk 'END { print NR }')
+    nf=$(( ${#kaki[@]} + 1 ))
+    avail=$(( trows - nh - nf - 1 ))
+    [ "$avail" -lt 1 ] && avail=1
+    local mulai=$(( ${#rows[@]} - avail )); [ "$mulai" -lt 0 ] && mulai=0
+    printf '%s\n' "$hdr"
+    for ((r = mulai; r < ${#rows[@]}; r++)); do
+        cetak "${KUNING_REDUP}${rows[r]}${RESET}"
     done
-    garis_bawah=$garis_atas
-    cetak "${TEBAL}${ORANYE}╭${garis_atas}${ORANYE}╮${RESET}"
-    for ((r = 0; r < tinggi; r++)); do
-        isi="${rows[mulai + r]:-}"
-        # Garis samping bergantian oranye dan putih per baris, seperti garis putus-putus atas dan bawah
-        if (( r % 2 == 0 )); then sisi=$ORANYE; else sisi=$PUTIH; fi
-        cetak "${TEBAL}${sisi}│${RESET} ${KUNING_REDUP}$(printf '%-*s' "$iw" "$isi")${RESET} ${TEBAL}${sisi}│${RESET}"
+    cetak ""
+    for ((r = 0; r < ${#kaki[@]}; r++)); do
+        if [ "$r" -eq $(( ${#kaki[@]} - 1 )) ]; then
+            cetak "${ABU_GELAP}${kaki[r]}${RESET}"
+        else
+            cetak "${KUNING_REDUP}${kaki[r]}${RESET}"
+        fi
     done
-    cetak "${TEBAL}${ORANYE}╰${garis_bawah}${ORANYE}╯${RESET}"
-    # Peringatan dipecah di spasi agar pas dengan lebar layar, tidak terpotong di tengah kata
-    local peringatan_teks
-    peringatan_teks=$(t "Jangan cabut kabel atau matikan HP sampai proses selesai." "Do not unplug the cable or turn off the phone until the process finishes.")
-    _fl_pecah_baris "$peringatan_teks" "$kolom"
-    for ((r = 0; r < ${#_fl_pecah[@]}; r++)); do
-        cetak "${KUNING_REDUP}${_fl_pecah[r]}${RESET}"
-    done
-    cetak "${ABU_GELAP}$(t "Log: ~/skytool_flash.log" "Log: ~/skytool_flash.log")${RESET}"
 }
 
 # Memecah satu baris log agar pas di lebar $2: dipecah setelah spasi, "_" atau "."; kalau tidak ada, dipotong pas lebar
@@ -752,13 +755,15 @@ tampil_flash() {
     _fl_cur=""; _fl_curj=""; _fl_chunk=""; _fl_gagal=""; _fl_selesai=0
     _fl_log=()
     _fl_folder="$folder"; _fl_pilihan="$pilihan"
-    # Layar penuh terpisah (alternate screen): hasil gambar tidak ikut terdorong ke atas saat layar penuh
-    printf '\033[?1049h\033[2J'
-    # Kursor disembunyikan selama proses flash agar layar tidak berkedip
-    printf '\033[?25l'
-    # Kalau Ctrl+C ditekan, keluar dari layar penuh agar terminal tidak tertinggal di mode itu
-    trap 'printf "\033[?25h\033[?1049l"' INT
-    _fl_gambar
+    # Tanpa layar penuh: log mentah tampil berurutan di layar biasa, jadi riwayat bisa digulir naik dan tidak ada yang hilang
+    # Kalau Ctrl+C ditekan, kursor dikembalikan
+    trap 'printf "\033[?25h"' INT
+    if [ "${_fl_siap:-0}" = 1 ]; then
+        cetak "${HIJAU_REDUP}device connected${RESET}"
+        cetak ""
+        cetak "${PUTIH}Flashing process will start now...${RESET}"
+        cetak ""
+    fi
     local ch buf=""
     while :; do
         # Dibaca per karakter. Fastboot kadang mencetak awal baris lalu menunggu transfer selesai,
@@ -784,7 +789,8 @@ tampil_flash() {
         line=$(printf '%s' "$line" | sed 's/\x1b\[[0-9;?]*[A-Za-z]//g; s/\r//g')
         _fl_log+=("$line")
         _fl_proses "$line"
-        _fl_gambar
+        # Baris mentah langsung ditulis, tidak digambar ulang
+        cetak "${KUNING_REDUP}${line}${RESET}"
     done < <( (cd "$folder" && PATH="$(dirname "$fb"):$PATH" bash "$skrip" 2>&1); echo "__RC=$?" )
 
     if [ "$rc" -eq 0 ]; then
@@ -802,10 +808,7 @@ tampil_flash() {
     fi
     # Hasil akhir tetap di layar penuh yang sama (logo tidak dicetak dua kali). Menunggu Enter sebelum kembali ke menu
     trap - INT
-    _fl_gambar
-    printf '\n%s' "$(t "Tekan Enter untuk kembali ke menu" "Press Enter to return to menu")"
-    read -r _ < /dev/tty
-    printf '\033[?25h\033[?1049l'
+    printf '\033[?25h'
     return "$rc"
 }
 
