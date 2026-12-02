@@ -756,6 +756,8 @@ tampil_flash() {
     _fl_log=()
     _fl_folder="$folder"; _fl_pilihan="$pilihan"
     # Tanpa layar penuh: log mentah tampil berurutan di layar biasa, jadi riwayat bisa digulir naik dan tidak ada yang hilang
+    # Kursor disembunyikan selama flash berjalan, dan dimunculkan lagi setelah selesai
+    printf '\033[?25l'
     # Kalau Ctrl+C ditekan, kursor dikembalikan
     trap 'printf "\033[?25h"' INT
     if [ "${_fl_siap:-0}" = 1 ]; then
